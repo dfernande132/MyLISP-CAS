@@ -58,7 +58,7 @@ No hace falta saber LISP para empezar. Sí hace falta curiosidad por ver, de ver
 | `CASREG.LSP` | Regresión del CAS: 42 comprobaciones fijas con veredicto `CASREG-OK` (capítulos 20-23). Se carga después de `CAS.LSP` |
 | `CASAUTO.LSP` | Autotest con expresiones aleatorias (`RANDOM`/`SEED`): comprueba que `SIMP` y `EXPAND` no cambian el valor. Requiere MyLISP 1.5 |
 | `CASIN.LSP` | Entrada infija interactiva con `READ`: `(CAS)` lee una orden (`S`, `E`, `D`, `A`). Requiere MyLISP 1.5 |
-| *Release v1.0* | La versión 1.0 original (CAS, libro y README) está en [Releases → v1.0](https://github.com/dfernande132/MyLISP-CAS/releases/tag/v1.0) |
+| *Release v1.0* | La versión 1.0 original (CAS, libro y README) está en [Releases → v1.0](https://github.com/dfernande132/MyLISP-CAS/releases/tag/1.0) |
 
 ## Requisitos
 
@@ -150,8 +150,8 @@ The heart of this repository isn't the code — it's the book that explains it. 
 | | |
 |---|---|
 | **Part I — Learning LISP through MyLISP** | 9 chapters: what MYLISP is, Lisp's data model, exact arithmetic, lists, control flow, functions and closures, strings and files, and a gallery of complete programs (Fibonacci, quicksort, the Sieve of Eratosthenes, Newton-Raphson...) |
-| **Part II — Building a CAS** | 10 chapters + summary: representing expressions, substitution, raw differentiation, smart constructors, like terms, full-tree simplification, canonical order, and a printer for readable math notation |
-| **Appendices** | Language quick reference, platform architecture and limits, error messages, and a function-by-function reference for all 59 functions in `CAS.LSP` |
+| **Part II — Building a CAS** | 14 chapters + summary: representing expressions, substitution, raw differentiation, smart constructors, like terms, full-tree simplification, canonical order, a printer for readable math notation and, in the second pass (chapters 20-23), robustness, EXPAND/IGUAL?, infix input and tests |
+| **Appendices** | Language quick reference, platform architecture and limits, error messages, and a function-by-function reference for the functions in `CAS.LSP` (59 original and 80 new, with the changes of the second version) |
 
 📖 **[Read the book in Spanish](./book/Diseno_y_Estructura_de_un_CAS.md)**
 📖 **[Read the book in English](./book/Design_and_Structure_of_a_CAS.md)**
@@ -169,7 +169,7 @@ You don't need to know LISP to start. You do need the curiosity to see, for real
 | `CASREG.LSP` | CAS regression suite: 42 fixed checks, verdict `CASREG-OK` (chapters 20-23). Load it after `CAS.LSP` |
 | `CASAUTO.LSP` | Random self-test (`RANDOM`/`SEED`): checks that `SIMP` and `EXPAND` preserve the value. Needs MyLISP 1.5 |
 | `CASIN.LSP` | Interactive infix input using `READ`: `(CAS)` reads one command (`S`, `E`, `D`, `A`). Needs MyLISP 1.5 |
-| *Release v1.0* | The original 1.0 version (CAS, book and README) is in [Releases → v1.0](https://github.com/dfernande132/MyLISP-CAS/releases/tag/v1.0) |
+| *Release v1.0* | The original 1.0 version (CAS, book and README) is in [Releases → v1.0](https://github.com/dfernande132/MyLISP-CAS/releases/tag/1.0) |
 
 ## Requirements
 
@@ -200,6 +200,10 @@ Or, if you'd rather follow the book with your own hands: load only `CAS.LSP`, op
 8. **The orchestrator** — `DERIVA` and `DERIVAEN`: the already-simplified derivative, with or without final numeric evaluation — composing small functions, no giant functions with flags
 9. **Stable canonical order** — `EXPLESS?`: real alphabetical order between symbols, so the result doesn't depend on the order you wrote the expression in
 10. **Infix printing** — `PRINTMAT`: displays expressions in normal math notation (`2x + y`, not `(+ (* 2 X) Y)`), with the minimum parenthesization needed based on precedence
+11. **Robustness** — strict arity, the `ERRCAS` sentinel, negative and symbolic integer exponents, `ENTERO?` written in pure LISP, without adding primitives
+12. **Total order, `EXPAND` and `IGUAL?`** — `CMPEXP` and a polynomial representation (ordered lists that merge like in *merge sort*)
+13. **Infix input** — `ANALIZA`: a recursive-descent parser in LISP, with precedence and errors; `PRINTMAT` without the 36-character limit
+14. **Tests** — fixed regression suite, random self-test, and the finding that the garbage collector only runs between lines at 80 % of the heap
 
 And all of that, resting on 9 prior Part I chapters that take you from zero to handling closures and recursion comfortably — the book never assumes you already knew LISP.
 
