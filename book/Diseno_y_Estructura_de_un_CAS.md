@@ -34,7 +34,11 @@
 - **Capítulo 17 — El orquestador: DERIVA y DERIVAEN**
 - **Capítulo 18 — Orden canónico estable (EXPLESS?)**
 - **Capítulo 19 — Impresión infija (PRINTMAT)**
-- **Capítulo 20 — Resumen de nuestro CAS: qué construimos y qué no**
+- **Capítulo 20 — Robustez: que el CAS proteste en vez de mentir**
+- **Capítulo 21 — Orden total, `EXPAND` e `IGUAL?`**
+- **Capítulo 22 — Entrada infija y salida sin límite**
+- **Capítulo 23 — Probar el CAS: regresión, azar y los límites de la memoria**
+- **Capítulo 24 — Resumen de nuestro CAS: qué construimos y qué no**
 
 ### Apéndices
 
@@ -4546,6 +4550,9 @@ Cuatro nombres están exactamente en el límite de 8 caracteres sin margen (`POT
 
 **Capítulo 12 — Derivación simbólica "cruda" (`DERIV`)**: la primera función que generará expresiones con redundancias evidentes, motivando por qué el Capítulo 13 introducirá un simplificador.
 
+> **Nota de la segunda versión (Capítulo 20).** `MAKEPOW` y `EVALPOW` de este capítulo llamaban a una potencia que se colgaba con exponentes negativos o racionales (`(MAKEPOW 2 -1)` agotaba el heap). El Capítulo 20 lo corrige con `POTENCIA` y `ENTERO?`.
+
+
 # Capítulo 12 — Derivación simbólica "cruda" (DERIV)
 
 > **En una frase:** vamos a codificar las reglas de derivación del instituto de forma mecánica, sin intentar que el resultado sea bonito — precisamente para poder *ver* con nuestros propios ojos, en la pantalla del REPL, el problema que el Capítulo 13 va a resolver.
@@ -4653,6 +4660,9 @@ Nombres deliberadamente cortos: `DERIVSUM`/`DERIVPROD`/`DERIVPOW` habría sido l
 ## 12.9 Siguiente capítulo
 
 **Capítulo 13 — Simplificación mediante "Constructores Inteligentes"**: resuelve exactamente el problema que acabamos de generar aquí, pero no con una función nueva que recorra el árbol a posteriori — redefiniendo `MAKESUM`, `MAKEPROD` y `MAKEPOW` del Capítulo 10 para que apliquen identidades como `x+0 = x`, `x·1 = x`, `x·0 = 0` en el momento mismo de construir cada nodo. El lector verá cómo la salida "fea" de `DERIV` se vuelve legible **sin cambiar ni una línea de `DERIV`**, gracias a la barrera de abstracción que separamos en el Capítulo 10.
+
+> **Nota de la segunda versión (Capítulo 20).** `DPOW` de este capítulo suponía un exponente numérico y fallaba con `(POT X Y)`. El Capítulo 20 permite exponentes simbólicos que no contienen la variable.
+
 
 # Capítulo 13 — Simplificación mediante "Constructores Inteligentes"
 
@@ -5323,6 +5333,9 @@ Cuatro nombres en el límite exacto de 8 caracteres, ninguno colisiona con los m
 
 Con `SIMP` resolviendo ya sumas y productos anidados a cualquier profundidad, el Capítulo 17 puede construir por fin el orquestador de nivel superior que encadena `SUBST`, `DERIV` y `SIMP` para uso directo del usuario final del CAS — el paso que veníamos aplazando desde el Capítulo 15, ahora sobre una base de simplificación mucho más sólida. Queda también anotado, sin urgencia: el orden canónico estable entre sumandos y factores *distintos* (no solo entre repeticiones), que ya vimos en el Capítulo 14 que no está garantizado.
 
+> **Nota de la segunda versión (Capítulo 20).** `ADDBASE` sumaba los exponentes con `+` aritmético; con exponentes simbólicos tiene que sumar *expresiones*. Ver §20.7.
+
+
 # Capítulo 17 — El orquestador: DERIVA y DERIVAEN
 
 > **En una frase:** en vez de una mega-función con parámetros opcionales o modos, escribimos dos funciones pequeñas que componen las piezas ya existentes — `DERIVA` para "deriva y simplifica", `DERIVAEN` para "deriva, simplifica y evalúa en un punto" — siguiendo la misma filosofía de SICP: la composición de funciones ya es la interfaz, no hace falta construir una encima.
@@ -5539,6 +5552,9 @@ Dos nombres en el límite exacto de 8 caracteres, ninguno colisiona con los más
 
 Con el orden canónico resuelto para el caso que importa, el Capítulo 19 puede abordar la impresión infija (`PRINT-MATH`): convertir el árbol del CAS en notación matemática legible (`2x + y` en vez de `(+ (* 2 X) Y)`), con el reto técnico de decidir cuándo hacen falta paréntesis según la precedencia del operador — el cierre natural de todo el manual.
 
+> **Nota de la segunda versión (Capítulo 21).** `EXPLESS?` solo ordenaba constantes y variables. El Capítulo 21 lo sustituye por `CMPEXP`, un orden total, y `EXPLESS?` pasa a ser una línea sobre él.
+
+
 # Capítulo 19 — Impresión infija (PRINTMAT)
 
 > **En una frase:** convertimos el árbol del CAS en notación matemática legible —`2x + y` en vez de `(+ (* 2 X) Y)`— pasando hacia abajo, en cada llamada recursiva, la precedencia mínima que necesita un subárbol para no llevar paréntesis. Es el cierre natural del manual: el usuario deja de leer S-expressions y empieza a leer matemáticas.
@@ -5743,17 +5759,801 @@ Tres nombres en el límite exacto de 8 caracteres, ninguno colisiona con los má
 
 Con `PRINTMAT`, el CAS construido a lo largo de estos diez capítulos queda completo de extremo a extremo: representación (Cap. 10), sustitución y evaluación (Cap. 11), derivación cruda (Cap. 12), simplificación local mediante constructores inteligentes (Cap. 13), agrupar términos semejantes (Cap. 14) y simplificación de árbol completo (Cap. 15-16), un orquestador de uso directo (Cap. 17), orden canónico estable (Cap. 18), y ahora una salida legible (Cap. 19) — todo ello verificado en hardware real en cada paso, con cada límite de la plataforma documentado en el momento en que se descubrió, no escondido. Quedan anotados, sin urgencia, los candidatos naturales para quien quiera seguir extendiendo el CAS: orden canónico entre expresiones compuestas, factores repetidos dentro de sumas de potencias, y los dominios explícitamente dejados fuera desde el principio (integración simbólica, resolución de ecuaciones, funciones trascendentes). El capítulo siguiente recoge todo esto en una guía de referencia y en un balance honesto de lo que este CAS sabe hacer y de lo que, deliberadamente, se queda fuera.
 
-# Capítulo 20 — Resumen de nuestro CAS: qué construimos y qué no
+> **Nota de la segunda versión (Capítulo 22).** `PRINTMAT` acumulaba el texto con `STRCAT`, que trunca a 36 caracteres. El Capítulo 22 lo reescribe para imprimir trozo a trozo con `DISPLAY` y sin límite.
+
+
+# Capítulo 20 — Robustez: que el CAS proteste en vez de mentir
+
+> **En una frase:** hasta ahora el CAS funcionaba con entradas buenas; en este capítulo le enseñamos a reconocer las malas, a decir *qué* ha ido mal en vez de devolver basura o colgarse, y a hacerlo sin cambiar ni una línea de la idea central. Es el capítulo más importante de la segunda vuelta del libro: un programa se mide por lo que hace cuando le das algo que no esperaba.
+
+> **Cómo leer los capítulos 20 a 23.** Los capítulos 10 a 19 cuentan *cómo se construyó* el CAS, en el orden en que se fueron descubriendo las cosas. Se dejan tal cual: son la historia, y la historia explica el diseño. Estos cuatro capítulos nuevos cuentan *cómo se endureció y se amplió* esa primera versión. El fichero `CAS.LSP` del Apéndice E es ya la versión final; la versión original sigue en `OLD\CAS_v1.0.LSP` y en el historial del repositorio.
+
+## 20.1 Primero, medir: qué fallaba de verdad
+
+Antes de tocar nada conviene demostrar que hay un problema. Se cargó la versión original en el intérprete de Windows y se probaron entradas "raras" una por una. Resultados reales:
+
+| Entrada | Lo que devolvía el CAS original | Por qué es grave |
+|---|---|---|
+| `(SIMP '(+ X Y Z))` | `(+ X Y)` | **Pierde `Z` en silencio.** Es el peor tipo de error: el resultado parece correcto. |
+| `(SIMP '(- X X))` | `NIL` | `-` no existe en el CAS; devolvió `NIL` y el siguiente cálculo lo trata como una lista vacía. |
+| `(MAKEPOW 2 -1)` | `* HEAP EXHAUSTED *` | Un exponente negativo hace recursión infinita y **reinicia el intérprete**. |
+| `(EVALEXPR '(POT 4 1/2))` | `* HEAP EXHAUSTED *` | Lo mismo con un exponente racional. |
+| `(DERIV '(POT X Y) 'X)` | `ERR: expected integer` | La derivada de `x^y` se intenta con un exponente simbólico y cae en el aritmético de MyLISP. |
+
+Fíjate en que son **tres familias** distintas de fallo:
+
+1. **El CAS no comprueba la forma de lo que recibe** (la `Z` perdida, el `-`).
+2. **El CAS se cuelga ante exponentes que su aritmética no soporta** (negativos, racionales).
+3. **El CAS supone cosas del exponente** que el álgebra no garantiza (que sea un número).
+
+Cada sección de este capítulo cierra una de ellas.
+
+## 20.2 Principio: validar en las *puertas*, no en todas partes
+
+La tentación es poner comprobaciones por todo el código. Es un error: lo hace ilegible y más lento (cada llamada a `ISSUM?` se ejecuta miles de veces). La idea correcta es la de un edificio con **puertas**: todo lo que entra por una puerta se valida una vez; dentro se confía.
+
+Las puertas del CAS son pocas: `DERIVA`, `DERIVAEN`, `PRINTMAT`, `EXPAND`, `IGUAL?` y `ANALIZA`. Todas validan con un predicado nuevo, `EXPR?`:
+
+```lisp
+(DEFUN EXPR? (E)
+  (COND ((ISCONST? E) T)
+        ((ISVAR? E) (NOT (FALLO? E)))
+        ((OR (ISSUM? E) (ISPROD? E) (ISPOW? E))
+         (AND (EXPR? (FACTOR1 E)) (EXPR? (FACTOR2 E))))
+        (T NIL)))
+```
+
+`EXPR?` recorre el árbol entero y responde `T` solo si **todos** los nodos son constantes, variables, o `+`, `*`, `POT` con exactamente dos hijos que a su vez son expresiones. Dos detalles:
+
+- `(ISVAR? E)` es cierto para cualquier símbolo, incluidos los centinelas `VARLIBRE` y `ERRCAS` (ver §20.4). Un centinela **no es una variable de verdad**: si se colara dentro de una expresión, el CAS lo trataría como incógnita. Por eso `EXPR?` lo rechaza con `(NOT (FALLO? E))`.
+- `FACTOR1` y `FACTOR2` sirven para los tres operadores: en los tres, los hijos son el segundo y el tercer elemento de la lista. Es un buen ejemplo de abstracción: el nombre dice "primer hijo", no "primer factor".
+
+## 20.3 La aridad estricta: `LONG3?`
+
+En los capítulos 10 a 19, `ISSUM?` solo miraba la cabeza de la lista:
+
+```lisp
+(AND (LISTP E) (EQ (CAR E) '+))      ; versión original
+```
+
+Por eso `(+ X Y Z)` se aceptaba como suma, y los selectores `ADDEND`/`AUGEND` simplemente leían los dos primeros argumentos e ignoraban el resto. La solución es que **el predicado compruebe también que hay exactamente tres elementos**:
+
+```lisp
+; LONG3? supone que E es una lista no vacía
+(DEFUN LONG3? (E)
+  (AND (CDR E) (CDR (CDR E)) (NULL (CDR (CDR (CDR E))))))
+(DEFUN ISSUM? (E)
+  (AND (LISTP E) E (EQ (CAR E) '+) (LONG3? E)))
+```
+
+Léelo de dentro afuera: `(CDR E)` existe (hay segundo elemento), `(CDR (CDR E))` existe (hay tercero) y `(CDR (CDR (CDR E)))` es `NIL` (no hay cuarto). Dos observaciones sobre el orden de los `AND`:
+
+- `(LISTP E)` va primero porque `CAR` de un átomo sería un error. `E` (la lista no vacía) va justo después porque en MyLISP `NIL` es una lista (`(LISTP NIL)` es `T`) y `LONG3?` no sabe manejarla.
+- `AND` corta en el primer `NIL`: cada comprobación protege a la siguiente. Es el mismo truco de cortocircuito del Capítulo 6, usado ahora como cinturón de seguridad.
+
+**¿Cuánto cuesta?** No se supone: se mide. Con `SIMP` sobre una suma de cuatro términos, el original gasta 7 092 celdas y la versión estricta 7 928 (+12 %); en tiempo, 400 llamadas a `SIMP` pasaron de 0,090 s a 0,101 s (+12 %). Es un precio razonable por no perder nunca más una `Z`.
+
+> **Regla práctica.** Antes de endurecer algo, mide el coste. Antes de quejarte del coste, mide cuánto importa. Aquí importa poco; en otros lugares (el bucle más interno) puede importar mucho.
+
+## 20.4 Un fallo no es una variable: `ERRCAS` y `ERRORCAS`
+
+El CAS original ya tenía un centinela, `VARLIBRE`, que `EVALEXPR` devolvía cuando se encontraba una variable sin valor. Ahora hay un segundo, `ERRCAS`, para "esta entrada no es válida". Los dos se agrupan en un predicado:
+
+```lisp
+(DEFUN FALLO? (X) (OR (EQ X 'VARLIBRE) (EQ X 'ERRCAS)))
+```
+
+Y los mensajes los emite una función única:
+
+```lisp
+(DEFINE CASMSG T)
+(DEFUN ERRORCAS (MSG E)
+  (PROGN (IF CASMSG
+             (PROGN (DISPLAY "CAS: ") (DISPLAY MSG)
+                    (DISPLAY " ") (PRINT E))
+             NIL)
+         'ERRCAS))
+```
+
+Dos decisiones de diseño:
+
+1. **Se imprime el mensaje *y además* se devuelve un valor.** El mensaje es para el humano; el valor `ERRCAS` es para el programa: las funciones que llaman comprueban `FALLO?` y propagan el fallo hacia arriba en vez de seguir calculando con basura. Así el error aparece **una vez**, donde ocurre.
+2. **`CASMSG` es un interruptor global.** Con `(DEFINE CASMSG NIL)` el CAS calla; lo usan los tests (Capítulo 23) para no llenar la pantalla. `DEFINE` y no `SETQ` porque MyLISP no tiene asignación: `DEFINE` redefine el valor de un símbolo (Capítulo 7).
+
+Y cada `COND` que despacha por tipo de expresión (`SUBST`, `EVALEXPR`, `DERIV`, `SIMP`, …) recibe una **cláusula final por defecto**:
+
+```lisp
+        (T (ERRORCAS "forma desconocida:" E))))
+```
+
+Antes, un `COND` sin cláusula aplicable devolvía `NIL` sin avisar. Ahora cualquier forma que no sea ni constante, ni variable, ni `+`, `*`, `POT` de aridad dos produce un mensaje.
+
+Resultado (salida real de MyLISP):
+
+```
+> (SIMP '(+ X Y Z))
+CAS: forma desconocida: (+ X Y Z)
+ERRCAS
+> (SIMP '(- X X))
+CAS: forma desconocida: (- X X)
+ERRCAS
+```
+
+## 20.5 Enteros sin `INTEGERP`: `ENTERO?`
+
+El segundo problema (los exponentes negativos o racionales que cuelgan el intérprete) exige saber si un número es un **entero**. MyLISP no tiene `INTEGERP`, y la política de este proyecto es **no añadir primitivas al intérprete**: el CAS tiene que funcionar en el Next, el C64 y el MEGA65 sin tocar sus ejecutables, y en ellos el espacio de código es escaso. Así que `ENTERO?` se escribe en LISP con lo que hay:
+
+```lisp
+(DEFUN ABSNUM (N) (COND ((< N 0) (- 0 N)) (T N)))
+(DEFUN ENT (N P)
+  (COND ((< N 1) (= N 0))
+        ((>= N P) (ENT (- N P) P))
+        (T (ENT N (DIV P 10)))))
+(DEFUN ENTERO? (N)
+  (AND (NUMBERP N) (ENT (ABSNUM N) 1000000000)))
+```
+
+**La idea:** un número no negativo es entero si, restándole potencias de diez (de mil millones hacia abajo), se acaba exactamente en cero. Es un "cambio de moneda": con monedas de 10⁹, 10⁸, …, 10, 1 se puede pagar cualquier entero; pero 2,5 o 1/2 dejan un resto que ninguna moneda entera cubre.
+
+Traza de `(ENTERO? 25)` (abreviando `P`): `N=25, P=10⁹` → no cabe, se baja a `P=10⁸`, …, `P=10` → `N=15` → `N=5` → no cabe 10, `P=1` → `N=4,3,2,1,0` → `(< 0 1)` y `(= 0 0)` es `T`. Para 2,5: se llega a `N=0.5`, `(< 0.5 1)` y `(= 0.5 0)` es `NIL`.
+
+Pruebas reales: `5 → T`, `-7 → T`, `2000000000 → T`, `1/2 → NIL`, `2.5 → NIL`.
+
+> **Límite que conviene conocer.** El método asume enteros de hasta 2·10⁹ (el rango del entero de MyLISP). Es *exactamente* el rango en que la pregunta tiene sentido.
+
+## 20.6 Potencias con exponente entero cualquiera
+
+Con `ENTERO?` ya se puede escribir una potencia numérica segura:
+
+```lisp
+(DEFUN POTPOS (B N)
+  (COND ((= N 0) 1)
+        (T (* B (POTPOS B (- N 1))))))
+(DEFUN POTENCIA (B N)
+  (COND ((NOT (ENTERO? N)) (ERRORCAS "exponente no entero:" N))
+        ((>= N 0) (POTPOS B N))
+        ((= B 0) (ERRORCAS "division por cero:" B))
+        (T (/ 1 (POTPOS B (- 0 N))))))
+```
+
+`POTPOS` es la potencia de toda la vida con exponente ≥ 0. `POTENCIA` añade tres casos: exponente no entero (error), base cero con exponente negativo (error: sería dividir por cero) y exponente negativo en general, que se reduce a `1 / B^n`, usando el **racional exacto** de MyLISP (Capítulo 4). `MAKEPOW` y `EVALPOW` llaman a `POTENCIA` y ya no pueden colgarse:
+
+```
+> (MAKEPOW 2 -1)
+1/2
+> (MAKEPOW 0 -1)
+CAS: division por cero: 0
+ERRCAS
+> (EVALEXPR '(POT 4 1/2))
+CAS: exponente no entero: 1/2
+ERRCAS
+```
+
+`MAKEPOW` solo evalúa la potencia cuando **ambos** son constantes y el exponente es entero; en otro caso construye el nodo `(POT B E)` sin tocarlo.
+
+## 20.7 Derivar `x^n` cuando `n` no es un número
+
+El caso `(DERIV '(POT X Y) 'X)` fallaba porque `DPOW` suponía un exponente numérico. Pero matemáticamente la regla de la potencia vale **siempre que el exponente no dependa de la variable**: d/dx x^y = y·x^(y−1) si `y` es otra variable. Lo que **no** se puede hacer con las reglas de este CAS es derivar `x^x` o `2^x` (hace falta el logaritmo). La solución tiene dos piezas. Primera, saber si una expresión contiene la variable:
+
+```lisp
+(DEFUN CONTIENE? (E VBL)
+  (COND ((ISCONST? E) NIL)
+        ((ISVAR? E) (EQ E VBL))
+        ((OR (ISSUM? E) (ISPROD? E) (ISPOW? E))
+         (OR (CONTIENE? (FACTOR1 E) VBL)
+             (CONTIENE? (FACTOR2 E) VBL)))
+        (T NIL)))
+```
+
+Segunda, `DPOW` decide:
+
+```lisp
+(DEFUN DPOW (E VBL)
+  (COND ((CONTIENE? (EXPON E) VBL)
+         (ERRORCAS "exponente con la variable:" E))
+        (T (MAKEPROD
+             (MAKEPROD (EXPON E)
+                       (MAKEPOW (BASE E) (MAKESUM (EXPON E) -1)))
+             (DERIV (BASE E) VBL)))))
+```
+
+Observa que el exponente nuevo se construye con `(MAKESUM (EXPON E) -1)`: si el exponente es el número 3 sale `2`; si es el símbolo `Y` sale `(+ Y -1)`. **El mismo código sirve para los dos casos** porque los constructores inteligentes (Capítulo 13) ya sabían operar con números y dejar intactos los símbolos. Resultados reales:
+
+```
+> (DERIV '(POT X Y) 'X)
+(* Y (POT X (+ Y -1)))
+> (PRINTMAT (DERIVA '(POT X Y) 'X))
+X^(-1 + Y)*Y
+> (DERIVA '(POT X X) 'X)
+CAS: exponente con la variable: (POT X X)
+ERRCAS
+```
+
+(Ese `-1 + Y` en lugar de `Y - 1` es una consecuencia del orden canónico del Capítulo 21: las constantes van antes que las variables.)
+
+También hubo que adaptar `ADDBASE` (Capítulo 16), que sumaba los exponentes de bases iguales con `+` aritmético: con exponentes simbólicos tiene que sumar **expresiones**, con `(SIMP (MAKESUM e1 e2))`. Así `X^Y * X^2` se simplifica a una sola potencia de `X` con exponente `(+ 2 Y)`.
+
+## 20.8 Qué cambió y qué no
+
+- **Cambió:** los predicados `ISSUM?`, `ISPROD?`, `ISPOW?` (aridad), todos los `COND` por tipo (cláusula por defecto), `MAKEPOW`/`EVALPOW` (potencias enteras), `DPOW` y `ADDBASE` (exponentes simbólicos), y las puertas (`EXPR?`).
+- **No cambió:** la representación del Capítulo 10, los constructores inteligentes, el algoritmo de `SIMP` y de `SIMPPROD`. Si has entendido los capítulos 10 a 19, estos cambios son *añadidos alrededor* de lo que ya sabías.
+- **Símbolos nuevos:** cada función nueva es un símbolo más en una tabla que en las máquinas retro es finita (512 entradas). La cuenta final de los cuatro capítulos está en el §23.5.
+
+## 20.9 Ejercicios
+
+1. Escribe `ENTERO?` de otra forma usando solo `MOD` y `DIV`. ¿Qué pasa con 1/2? (Pista: ¿qué hacen `MOD` y `DIV` con racionales? Pruébalo en el REPL antes de apostar.)
+2. `LONG3?` comprueba `(CDR E)` antes que `(CDR (CDR E))`. En el intérprete de Windows `(CDR NIL)` es `NIL`, pero en los intérpretes de la versión 1.1 es un error. ¿Por qué el orden de los `AND` importa entonces para que el CAS sea portable?
+3. Añade a `ERRORCAS` un contador global de errores y haz que `CASREG` lo consulte.
+
+<div style="page-break-before: always;"></div>
+
+\newpage
+
+# Capítulo 21 — Orden total, `EXPAND` e `IGUAL?`
+
+> **En una frase:** el Capítulo 18 dio un orden canónico solo entre constantes y entre variables. Aquí lo completamos para *cualquier* expresión, y lo aprovechamos para dos cosas que el CAS no sabía hacer: **expandir** productos y potencias de sumas, y **decidir si dos expresiones son iguales** aunque estén escritas de forma distinta.
+
+## 21.1 Dos defectos de la simplificación original
+
+Se verificó en la versión original:
+
+- `X² + Y²` y `Y² + X²` **no producían el mismo árbol** (`EQUAL` devolvía `NIL`). Para el CAS eran expresiones distintas.
+- `(x+1)² − (x² + 2x)` **no se reducía a `1`**: `SIMP` no sabe multiplicar un paréntesis.
+
+El primero es un fallo de **orden**; el segundo, de **expansión**. Los dos juntos tienen una consecuencia práctica: no hay forma fiable de preguntar "¿son iguales estas dos expresiones?". Resolverlos es el tema del capítulo.
+
+## 21.2 Un orden total: `CMPEXP`
+
+Para poner una lista de términos en un orden único hace falta una **relación de orden total**: dadas dos expresiones cualesquiera `A` y `B`, exactamente una de estas tres cosas es cierta: `A < B`, `A = B`, `A > B`. La versión original (`EXPLESS?`, Capítulo 18) solo sabía comparar constantes con constantes y variables con variables; con el resto devolvía un valor arbitrario, y eso explica el primer defecto.
+
+La nueva función devuelve un **número** (−1, 0 ó 1) en lugar de `T`/`NIL`: así una sola llamada responde a las tres preguntas, y la comparación de estructuras compuestas puede encadenarse ("si el primer hijo empata, mira el segundo").
+
+```lisp
+; orden: constantes < variables < POT < * < +
+(DEFUN CMPEXP (A B)
+  (COND ((ISCONST? A) (COND ((ISCONST? B) (CMPNUM A B)) (T -1)))
+        ((ISCONST? B) 1)
+        ((ISVAR? A) (COND ((ISVAR? B) (CMPSTR A B)) (T -1)))
+        ((ISVAR? B) 1)
+        (T (CMPCOMP A B))))
+```
+
+La primera mitad resuelve "qué tipo de cosa es": *toda constante va antes que cualquier otra cosa; toda variable va antes que cualquier compuesto*. Dos de la misma clase se comparan por dentro: números con `CMPNUM`, nombres con `CMPSTR` (que usa `STR<`, el orden alfabético real del Capítulo 18). Para los compuestos:
+
+```lisp
+(DEFUN RANGO (E)
+  (COND ((ISPOW? E) 2) ((ISPROD? E) 3) (T 4)))
+(DEFUN CMPCOMP (A B)
+  (LET ((RA (RANGO A)) (RB (RANGO B)))
+    (COND ((< RA RB) -1)
+          ((> RA RB) 1)
+          (T (CMPARGS A B)))))
+(DEFUN CMPARGS (A B)
+  (LET ((C (CMPEXP (FACTOR1 A) (FACTOR1 B))))
+    (COND ((= C 0) (CMPEXP (FACTOR2 A) (FACTOR2 B)))
+          (T C))))
+```
+
+Si los operadores difieren, manda el rango (potencia < producto < suma). Si coinciden, se comparan los hijos **de izquierda a derecha**, como se ordenan las palabras en un diccionario: el segundo hijo solo se mira si el primero empata. Observa que `CMPARGS` llama a `CMPEXP`: la función es **mutuamente recursiva** (Capítulo 7), y esa recursión es la que recorre el árbol entero.
+
+```
+> (CMPEXP 3 'X)
+-1
+> (CMPEXP 'X 'Y)
+-1
+> (CMPEXP '(POT X 2) '(* X Y))
+-1
+```
+
+El resultado en el primer defecto:
+
+```
+> (SIMP '(+ (POT X 2) (POT Y 2)))
+(+ (POT X 2) (POT Y 2))
+> (SIMP '(+ (POT Y 2) (POT X 2)))
+(+ (POT X 2) (POT Y 2))
+```
+
+**Por qué esto es importante.** Es la propiedad que da sentido a todo el CAS: *dos expresiones equivalentes por reordenación producen el mismo árbol*. Quien lo quiere llamar "forma canónica" tiene que demostrar —o al menos comprobar muchísimo— que el orden es total; lo haremos en el Capítulo 23.
+
+## 21.3 Por qué "multiplicar paréntesis" es un problema de representación
+
+La idea ingenua de `EXPAND` es: aplicar la propiedad distributiva `(a+b)·c = a·c + b·c` hasta que no quede nada que aplicar, y después llamar a `SIMP` para agrupar. Se implementó así primero (funciones `DISTRIB`, `POTEXP`, `EXPPOT`) y **funcionaba**:
+
+```
+> (EXPAND '(POT (+ X 1) 2))
+(+ 1 (+ (* 2 X) (POT X 2)))
+```
+
+Pero la medida de coste fue mala: `(x+1)²` gastaba **10 153 celdas** de las 32 768 del heap, y `(x+y)³` rozaba el límite con unas 31 000. ¿Por qué? Porque trabajar con *árboles* tiene un coste oculto: después de cada paso hay que volver a aplanar, ordenar y agrupar el árbol entero (`SIMP`), y `SIMP` recorre repetidamente las mismas sumas. La lección es de estructuras de datos: **el árbol es una buena forma de *escribir* una expresión y una mala forma de *calcular* con polinomios**.
+
+## 21.4 La representación polinómica
+
+Un polinomio es una suma de **términos**; cada término es un **coeficiente** por un **monomio**; un monomio es un producto de variables con exponentes. En vez de árboles anidados se usa una lista plana ordenada:
+
+- un **monomio** es una lista ordenada de pares `(FACTOR . EXPONENTE)`: `x²y` es `((X . 2) (Y . 1))`; el monomio vacío `NIL` es el `1`;
+- un **término** es `(COEF . MONOMIO)`: `3x²y` es `(3 (X . 2) (Y . 1))`;
+- un **polinomio** es una lista de términos **ordenada por monomio**, sin coeficientes cero ni monomios repetidos. `NIL` es el polinomio cero.
+
+Es el mismo formato que `AGRUPAP` ya usaba para agrupar potencias en un producto (Capítulo 16): estamos reutilizando una idea que el lector conoce.
+
+```
+> (TOPOLY '(POT (+ X 1) 2))
+((1) (2 (X . 1)) (1 (X . 2)))
+```
+
+Se lee: `1` (coeficiente 1, monomio vacío), `2x` y `x²`. (Los puntos `.` los muestra el intérprete al imprimir; no se pueden *escribir* en una lista citada, el lector de MyLISP no los admite, y por eso nunca aparecen en el código fuente.)
+
+La gran ventaja: **la suma de dos polinomios es una mezcla de dos listas ordenadas**, igual que en el algoritmo de ordenación por mezcla (Capítulo 9). Una pasada, sin volver a ordenar:
+
+```lisp
+(DEFUN PADD (P Q)
+  (COND ((NULL P) Q)
+        ((NULL Q) P)
+        (T (PADD2 (CAR P) (CAR Q)
+                  (MONCMP (CDR (CAR P)) (CDR (CAR Q))) P Q))))
+(DEFUN PADD2 (T1 T2 C P Q)
+  (COND ((< C 0) (CONS T1 (PADD (CDR P) Q)))
+        ((> C 0) (CONS T2 (PADD P (CDR Q))))
+        (T (TSUMA (+ (CAR T1) (CAR T2)) (CDR T1)
+                  (PADD (CDR P) (CDR Q))))))
+```
+
+Cada paso compara los monomios de las cabezas (`MONCMP`): si el primero es menor, va primero; si es mayor, va el otro; si son **iguales**, los coeficientes se suman (y si la suma es cero, el término desaparece, `TSUMA`). Exactamente lo que hace un cierre de cremallera.
+
+El producto de monomios (`MONMUL`) es otra mezcla, que además suma los exponentes de los factores iguales; el producto de polinomios `PMUL` multiplica cada término del primero por el segundo polinomio y suma los resultados con `PADD`; la potencia entera `PPOTN` es un producto repetido. Todo con recursión sobre listas, nada nuevo respecto del Capítulo 5.
+
+**Convertir de ida y vuelta.** `TOPOLY` recorre el árbol y construye el polinomio (una constante → un término; una variable → un término `1·x`; una suma → `PADD`; un producto → `PMUL`; una potencia con exponente entero ≥ 0 → `PPOTN`). `FROMPOLY` hace el camino contrario reconstruyendo un árbol con los constructores inteligentes. Y `EXPAND` es, entonces, casi una línea:
+
+```lisp
+(DEFUN EXPAND (E)
+  (COND ((EXPR? E) (FROMPOLY (TOPOLY E)))
+        (T (ERRORCAS "expresion invalida:" E))))
+```
+
+Es la misma estructura que `DERIVA`: validar, transformar y reconstruir.
+
+### Qué hace con lo que no sabe expandir
+
+- Una potencia con **exponente negativo** de una suma, como `(x+1)^−1`, no es un polinomio. Se deja como **átomo opaco**: `FROMPOLY` la devuelve igual (con su suma interna ya ordenada). Una potencia negativa de un *monomio* sí se calcula (`x^−2` es `1·x^−2`).
+- Una potencia con **exponente simbólico**, `(x+1)^y`, tampoco: queda como átomo.
+
+```
+> (EXPAND '(POT (+ X 1) -1))
+(POT (+ 1 X) -1)
+> (EXPAND '(POT (+ X 1) Y))
+(POT (+ 1 X) Y)
+```
+
+## 21.5 Los resultados
+
+```
+> (EXPAND '(+ (POT (+ X 1) 2) (* -1 (+ (POT X 2) (* 2 X)))))
+1
+> (PRINTMAT (EXPAND '(* (+ X 1) (+ X -1))))
+-1 + X^2
+> (EXPAND '(+ (* 2 (+ X Y)) (* -2 X)))
+(* 2 Y)
+> (PRINTMAT (EXPAND '(POT (+ X (* -1 Y)) 3)))
+X^3 - Y^3 + 3X*Y^2 - 3X^2*Y
+```
+
+El primero es el defecto de §21.1: `(x+1)² − (x²+2x)` ahora **es** `1`. El último muestra algo que parece raro y no lo es: los términos no van por grado (`x³ − 3x²y + …`) sino por el orden total de §21.2 aplicado a los monomios. Lo importante no es que el orden sea el de un libro de álgebra, sino que sea **siempre el mismo**.
+
+**Coste medido** (celdas de heap, en una sola llamada a nivel superior, sobre un heap de 32 768):
+
+| Expresión | Árboles + `SIMP` (primer intento) | Polinomios (final) |
+|---|---|---|
+| `(x+1)²` | 10 153 | 2 835 |
+| `(x+y)³` | unas 31 000 | 8 285 |
+| `(x+y)⁴` | — | 13 751 |
+| `(x+1)⁵` | — | 12 315 |
+| `(x+y)⁵` | — | unos 20 000 |
+| `(a+b)(c+d)(e+f)` | — | 15 157 |
+
+La mejora es clara, pero **el límite sigue existiendo**: `(x+y)^5` cabe (7 800 celdas ya ocupadas + unas 20 000 = 28 000 de 32 768) solo si el heap está casi vacío al empezar. El §23.4 explica por qué importa tanto *cuándo* corre el recolector de basura. Es un CAS didáctico: se documenta el límite en vez de esconderlo.
+
+## 21.6 `IGUAL?`: decidir si dos expresiones son la misma
+
+Ya con polinomios, comparar dos expresiones es trivial: se convierten a polinomio y se comparan con `EQUAL`, porque el polinomio es **canónico** (ordenado, sin términos repetidos ni ceros):
+
+```lisp
+(DEFUN IGUAL? (A B)
+  (COND ((AND (EXPR? A) (EXPR? B)) (EQUAL (TOPOLY A) (TOPOLY B)))
+        (T (ERRORCAS "expresion invalida:" (LIST A B)))))
+```
+
+```
+> (IGUAL? '(* (+ X 1) (+ X -1)) '(+ (POT X 2) -1))
+T
+> (IGUAL? 'X 'Y)
+NIL
+```
+
+Y aquí viene la parte que distingue a un programa honesto: **`IGUAL?` es correcto pero incompleto.** Si dice `T`, las dos expresiones son realmente iguales como polinomios. Pero si dice `NIL`, no siempre son distintas:
+
+```
+> (IGUAL? '(* (POT (+ X 1) -1) (+ X 1)) 1)
+NIL
+```
+
+Matemáticamente `(x+1)⁻¹·(x+1) = 1`, pero `EXPAND` trata `(x+1)⁻¹` como un átomo opaco y no sabe que se cancela con `(x+1)`. Para demostrarlo hacen falta **fracciones algebraicas** (cocientes de polinomios, máximo común divisor), que quedan fuera de este CAS. La regla es: **un `T` es una garantía; un `NIL` es "no he podido demostrarlo"**.
+
+## 21.7 Ejercicios
+
+1. Calcula a mano `TOPOLY` de `(* (+ X 1) (+ X 1))` y compara con el resultado del REPL.
+2. `CMPEXP` devuelve 0 solo si las dos expresiones son `EQUAL`. ¿Por qué esa propiedad es imprescindible para que `PINS` y `PADD` no dupliquen términos?
+3. Escribe `PSUB` (resta de polinomios) usando solo `PADD` y una función que multiplique un polinomio por −1.
+4. Pregunta abierta: ¿cómo se podría hacer `IGUAL?` completo para fracciones? ¿Qué algoritmo del Capítulo 9 tendrías que extender a polinomios?
+
+<div style="page-break-before: always;"></div>
+
+\newpage
+
+# Capítulo 22 — Entrada infija y salida sin límite
+
+> **En una frase:** hasta ahora para derivar `x³ + 2x` había que teclear `'(+ (POT X 3) (* 2 X))`. Aquí enseñamos al CAS a leer `(X POT 3 + 2 * X)` —un **analizador sintáctico** completo, en unas cincuenta líneas de LISP— y arreglamos de paso la impresión, que truncaba las expresiones largas.
+
+## 22.1 Dos problemas distintos con la entrada
+
+Escribir expresiones en forma de árbol (`+`, `*`, `POT`, siempre con dos hijos) es cómodo para el programa e incómodo para el humano. Hay **dos** incomodidades distintas y conviene separarlas:
+
+1. **Azúcar sintáctico** (*sugar*): querer escribir `(+ X Y Z)` con tres sumandos, `(- X Y)` para restar o `(/ X 2)` para dividir, **conservando la notación prefija** de LISP. Es un problema de *traducción local*.
+2. **Notación infija**: querer escribir `X + Y * 2`, con el operador *entre* los operandos y con la precedencia habitual (la multiplicación antes que la suma). Es un problema de *análisis sintáctico*.
+
+## 22.2 El azúcar prefijo: `NORM`
+
+`NORM` toma una expresión prefija "cómoda" y la convierte en el árbol binario estricto que el CAS entiende:
+
+```
+> (NORM '(+ X Y Z))
+(+ (+ X Y) Z)
+> (NORM '(- X Y))
+(+ X (* -1 Y))
+> (NORM '(/ X 2 Y))
+(* (* X (POT 2 -1)) (POT Y -1))
+> (NORM '(- X))
+(* -1 X)
+```
+
+Tres ideas hay detrás. La **resta** `a − b` es `a + (−1)·b`; la **división** `a / b` es `a · b⁻¹`, y es posible porque el Capítulo 20 enseñó a `MAKEPOW` a manejar exponentes negativos. Y las operaciones con **muchos argumentos** se "pliegan" de izquierda a derecha con `PLEGAR`:
+
+```lisp
+(DEFUN PLEGAR (OP ACC RESTO)
+  (COND ((NULL RESTO) ACC)
+        (T (PLEGAR OP (LIST OP ACC (CAR RESTO)) (CDR RESTO)))))
+```
+
+`PLEGAR '+ 'X '(Y Z)` construye `(+ X Y)` y luego `(+ (+ X Y) Z)`: un acumulador (`ACC`) que crece. Es el patrón *fold* de la programación funcional, que en el Capítulo 9 se llamaba `REDUCE`. Los errores se propagan: `(NORM '(FOO X))` imprime `CAS: operador desconocido: FOO` y devuelve `ERRCAS`.
+
+`NORM` no es parte del flujo normal: es una utilidad para quien escribe expresiones a mano en notación prefija. Para la notación infija hace falta algo más ambicioso.
+
+## 22.3 Lo que MyLISP no deja escribir
+
+Antes de diseñar, hay que saber con qué material se cuenta. El lector (el *lexer*) de MyLISP tiene, comprobado en el REPL, estas peculiaridades:
+
+- **`^` es un error léxico**: `X^2` no se puede teclear, y `**` se lee como dos asteriscos. Por eso el operador de potencia se escribe con la **palabra** `POT`: `X POT 2`.
+- **`X-1` es un solo símbolo**, porque `-` es un carácter válido dentro de los nombres. Los operadores van **separados por espacios**: `X - 1`.
+- El lector tampoco admite el par con punto; ni falta que hace.
+- Los paréntesis agrupan, como siempre: `(X + 1)` ya es una *lista*; ese hecho —que los paréntesis de MyLISP son listas— es lo que hace sencillo el análisis (§22.5).
+
+Y ahora una **decisión de portabilidad**: el analizador no lee texto, sino una **lista ya leída**. Para pedir una línea al usuario hay `READ`, pero `READ` solo existe a partir de la versión 1.5. El analizador (`ANALIZA`) recibe una lista cualquiera; quien quiera interactividad añade `READ` por fuera (§22.7). Así el núcleo funciona en cualquier versión, y la parte que depende de 1.5 queda aislada en un fichero aparte.
+
+## 22.4 La gramática, con precedencia
+
+Un analizador es la traducción de una **gramática**: un conjunto de reglas que dicen qué es una expresión. La nuestra, de menor a mayor precedencia, es:
+
+```
+suma     :=  termino { (+ | -) termino }
+termino  :=  unario  { (* | /) unario }
+unario   :=  (- | +) unario  |  potencia
+potencia :=  atomo [ POT unario ]
+atomo    :=  numero | variable | ( suma )
+```
+
+Las llaves `{ }` significan "cero o más veces". La **precedencia** está codificada en el *anidamiento* de las reglas: `suma` contiene `termino`s, y `termino` contiene `unario`s. Como para analizar una suma primero hay que analizar un término completo, `2 * X + 3` se lee como `(2 * X) + 3`, nunca como `2 * (X + 3)`. Dos efectos más: `POT` se asocia **hacia la derecha** (`X POT 2 POT 3` es `X^(2^3)`, como en matemáticas) y el menos unario se comporta como `−1 *`, por debajo de `POT`: `- X POT 2` es `−(X²)`.
+
+## 22.5 El analizador: una función por regla
+
+Se llama **descenso recursivo**, porque cada regla de la gramática es una función, y las funciones se llaman unas a otras igual que las reglas se contienen. Cada función recibe la lista de *símbolos* que le queda por leer y devuelve un par `(arbol . resto)`: el árbol que ha reconocido y lo que sobra, o `NIL` si ha fallado.
+
+```
+> (ANALIZA '(2 * X + 3 * Y))
+(+ (* 2 X) (* 3 Y))
+> (ANALIZA '(2 * X POT 2 POT 3))
+(* 2 (POT X (POT 2 3)))
+> (ANALIZA '(- X POT 2))
+(* -1 (POT X 2))
+> (ANALIZA '((X + 1) POT 2 - X))
+(+ (POT (+ X 1) 2) (* -1 X))
+> (ANALIZA '(1 + 2 * 3 - 4))
+(+ (+ 1 (* 2 3)) (* -1 4))
+```
+
+El corazón son las reglas `suma` y `termino`. Aquí la de la suma:
+
+```lisp
+(DEFUN PSUMA (TK)
+  (LET ((R (PTERM TK)))
+    (COND ((NULL R) NIL)
+          (T (PSUMA2 (CAR R) (CDR R))))))
+(DEFUN PSUMA2 (ACC RESTO)
+  (COND ((NULL RESTO) (CONS ACC RESTO))
+        ((EQ (CAR RESTO) '+)
+         (PSUMA3 ACC '+ (PTERM (CDR RESTO))))
+        ((EQ (CAR RESTO) '-)
+         (PSUMA3 ACC '- (PTERM (CDR RESTO))))
+        (T (CONS ACC RESTO))))
+(DEFUN PSUMA3 (ACC OP R)
+  (COND ((NULL R) NIL)
+        ((EQ OP '+) (PSUMA2 (LIST '+ ACC (CAR R)) (CDR R)))
+        (T (PSUMA2 (LIST '+ ACC (NEGA (CAR R))) (CDR R)))))
+```
+
+Traza de `(X + 1 + Y)`: `PSUMA` pide a `PTERM` un término: obtiene `X`, resto `(+ 1 + Y)`. `PSUMA2` ve el `+`, pide otro término (`1`), construye `(+ X 1)` **y vuelve a llamar a `PSUMA2`** con ese acumulador; ve otro `+`, lee `Y`, construye `(+ (+ X 1) Y)`; se acaba la lista y devuelve. La recursión sobre `PSUMA2` es el bucle `{ ... }` de la gramática. Es el mismo patrón del acumulador de `PLEGAR`, y de ahí su asociatividad por la izquierda: `1 - 2 - 3` es `(1 - 2) - 3`.
+
+`PTERM` es idéntica pero con `*` y `/`, y llama a `PUNARIO`; los paréntesis se manejan en `PATOMO`: **si el primer elemento es una lista, ya hay un grupo**, y se analiza recursivamente con `PSUMA`. Aquí se ve el beneficio de que los paréntesis de MyLISP sean listas: no hay que contar paréntesis, el lector ya lo hizo.
+
+**Los errores** son parte del diseño, no un añadido. Cada función que falla devuelve `NIL`, y los niveles superiores lo propagan:
+
+```
+> (ANALIZA '(X +))
+CAS: expresion incompleta: NIL
+ERRCAS
+> (ANALIZA '(X Y))
+CAS: sobran simbolos: (Y)
+ERRCAS
+> (ANALIZA 'X)
+X
+```
+
+`ANALIZA` comprueba al final que no *sobra* nada: `(X Y)` no es una expresión, es dos.
+
+## 22.6 La impresión sin límite
+
+El `PRINTMAT` original construía el resultado en una **cadena** con `STRCAT`. Pero `STRCAT` trunca a 36 caracteres (límite del intérprete, comprobado en el Capítulo 19), así que una expresión larga se cortaba. La solución es no acumular: **mostrar cada trozo en cuanto se genera**, con `DISPLAY`.
+
+```lisp
+(DEFUN IMPR (E MINIMA)
+  (COND ((ENVUELVE? E MINIMA)
+         (PROGN (DISPLAY "(") (IMPRCUERPO E) (DISPLAY ")")))
+        (T (IMPRCUERPO E))))
+(DEFUN IMPRCUERPO (E)
+  (COND ((ISPOW? E)
+         (PROGN (IMPR (BASE E) 4) (DISPLAY "^") (IMPR (EXPON E) 3)))
+        ((ISPROD? E) (IMPRPROD E))
+        ((ISSUM? E) (IMPRTERMS (FLATSUM E)))
+        (T (DISPLAY E))))
+```
+
+El parámetro `MINIMA` es la precedencia que exige el contexto, igual que en el Capítulo 19: si el nodo tiene precedencia menor, se envuelve en paréntesis. Además de la ausencia de límite, hay mejoras de legibilidad que salieron del análisis infijo:
+
+- Las **sumas se aplanan** al imprimir, así que un término negativo en medio sale como resta: `-X + Y - Z`.
+- Una **constante no entera** se envuelve: `(1/2)X`, y un coeficiente nunca se pega a un número que le siga: `2*3^X` (y no `23^X`, que se leería "veintitrés"). Esto último era un fallo que apareció al probar con el analizador: `1 / 2 * X` se imprimía como `12^-1*X`.
+
+```
+> (PRINTMAT (DERIVA '(POT (+ X 1) 12) 'X))
+12(1 + X)^11
+> (PRINTMAT (EXPAND '(* (+ A B) (* (+ C D) (+ E F)))))
+A*C*E + A*C*F + A*D*E + A*D*F + B*C*E + B*C*F + B*D*E + B*D*F
+```
+
+La segunda línea tiene 62 caracteres: con `STRCAT` se habría cortado en la mitad.
+
+## 22.7 Un mini-intérprete interactivo: `CASIN.LSP`
+
+Con `ANALIZA` y `READ` (disponible desde MyLISP 1.5), la interfaz de usuario son diez líneas:
+
+```lisp
+(DEFUN LEE () (ANALIZA (READ)))
+(DEFUN ORDEN (CMD)
+  (COND ((EQ CMD 'S) (PRINTMAT (SIMP (LEE))))
+        ((EQ CMD 'E) (PRINTMAT (EXPAND (LEE))))
+        ((EQ CMD 'D) (PRINTMAT (DERIVA (LEE) (READ))))
+        ((EQ CMD 'A) (PRINT (LEE)))
+        (T (ERRORCAS "orden desconocida:" CMD))))
+(DEFUN CAS () (ORDEN (READ)))
+```
+
+Una sesión real (cada dato en su línea; el `?` es el indicador de `READ`):
+
+```
+> (CAS)
+E
+((X + 1) POT 2)
+1 + 2X + X^2
+> (CAS)
+D
+(X POT 3 + 2 * X)
+X
+2 + 3X^2
+> (CAS)
+S
+(X + X + X)
+3X
+```
+
+**¿Por qué `(CAS)` hace una sola orden y no un bucle?** Porque el recolector de basura solo corre *entre* líneas de nivel superior (ver §23.4). Un bucle infinito dentro de una sola llamada no libera nunca la memoria: el heap se agotaría tras pocas órdenes. Con una orden por llamada, cada una empieza con el heap limpio.
+
+## 22.8 Ejercicios
+
+1. Añade el operador `^` como alias de `POT` *en el analizador*. (Pista: no podrás: el lector rechaza `^` antes de que el analizador lo vea. ¿Qué cambio habría que hacer en el intérprete? ¿Merece la pena?)
+2. Extiende la gramática con la función `SQRT x` como azúcar de `x POT 1/2`. ¿Qué regla cambias?
+3. Traza a mano `(ANALIZA '(2 * - X))` y comprueba el resultado en el REPL.
+4. `PRINTMAT` imprime `X^-1`. ¿Cómo lo imprimirías como `1/X`? ¿Qué decisiones de precedencia habría que añadir?
+
+<div style="page-break-before: always;"></div>
+
+\newpage
+
+# Capítulo 23 — Probar el CAS: regresión, azar y los límites de la memoria
+
+> **En una frase:** después de tocar tanto código hay una pregunta incómoda: ¿sigue funcionando todo lo de antes? Aquí construimos las dos redes de seguridad —un fichero de comprobaciones fijas y un *autotest* con expresiones aleatorias— y descubrimos, por el camino, la restricción de memoria que explica por qué hay que probar de la forma en que se prueba.
+
+## 23.1 Qué es una prueba de regresión
+
+Una **prueba de regresión** es un fichero que ejecuta cosas cuyo resultado correcto ya se conoce y compara. Si algún día un cambio rompe algo, la comparación lo dice. Su valor no está en encontrar errores nuevos, sino en que **no vuelvan a aparecer los viejos**. El proyecto MyLISP ya tiene una (`REGRESS.LSP`, para el intérprete); `CASREG.LSP` es la del CAS y sigue su mismo estilo.
+
+El corazón es una función de tres líneas:
+
+```lisp
+(DEFINE FALLOS 0)
+(DEFUN CHECK (NOM RES ESP)
+  (PROGN (DEFINE NPRUEBAS (+ NPRUEBAS 1))
+    (IF (EQUAL RES ESP) T
+      (PROGN (DISPLAY "FALLO ") (PRINT NOM) (PRINT RES)
+             (DEFINE FALLOS (+ FALLOS 1)) NIL))))
+```
+
+`CHECK` recibe un **nombre** (para saber qué falló), el **resultado** obtenido y el **esperado**; si no coinciden, imprime el nombre y lo obtenido y cuenta el fallo. El fichero es entonces una lista de líneas:
+
+```lisp
+(CHECK 'ARIDAD-SUMA (SIMP '(+ X Y Z)) 'ERRCAS)
+(CHECK 'POT-NEG (MAKEPOW 2 -1) 1/2)
+(CHECK 'IGUAL-1 (IGUAL? '(* (+ X 1) (+ X -1)) '(+ (POT X 2) -1)) T)
+```
+
+y termina con un veredicto de una línea que se puede *buscar* con la vista:
+
+```
+CASREG-OK 42
+```
+
+o `CASREG-FALLOS n`. Las 42 comprobaciones cubren cada defecto del Capítulo 20 (ídem del 21 y el 22). Observa un detalle: `(DEFINE CASMSG NIL)` al principio. Muchas pruebas *provocan* errores a propósito (`'(+ X Y Z)`) y no queremos mensajes en pantalla, solo veredictos.
+
+> **Una prueba de regresión es documentación ejecutable.** Cada línea de `CASREG.LSP` dice, con un ejemplo, qué se espera del CAS.
+
+## 23.2 Comprobar propiedades, no solo ejemplos
+
+Las comprobaciones fijas solo prueban lo que *se te ocurrió*. Pero hay propiedades que deben valer para **cualquier** expresión, y se pueden comprobar con muchas expresiones generadas al azar. Es la idea de las pruebas **basadas en propiedades**. Para un CAS, una propiedad natural es:
+
+> Si simplifico (o expando) una expresión, **el valor numérico no cambia**.
+
+Elegida una expresión `e` y un punto `(x, y)`, el valor de `e` debe coincidir con el de `(SIMP e)` y con el de `(EXPAND e)`. Y una segunda: `(IGUAL? e (EXPAND e))` debe ser `T`. Si el CAS tiene un error en el algoritmo de simplificar, es casi imposible que lo esquive en cuarenta expresiones aleatorias.
+
+El generador usa `RANDOM` (versión 1.5 del intérprete) y `SEED`, que fija la semilla para que la prueba sea **reproducible**: la misma semilla produce siempre las mismas expresiones, así que un fallo se puede repetir.
+
+```lisp
+(DEFUN HOJA ()
+  (COND ((= (RANDOM 3) 0) 'X)
+        ((= (RANDOM 2) 0) 'Y)
+        (T (- (RANDOM 5) 2))))
+(DEFUN NODO (P)
+  (LET ((K (RANDOM 4)))
+    (COND ((= K 0) (LIST '* (GEN (- P 1)) (GEN (- P 1))))
+          ((= K 1) (LIST 'POT (GEN (- P 1)) (RANDOM 3)))
+          (T (LIST '+ (GEN (- P 1)) (GEN (- P 1)))))))
+(DEFUN GEN (P)
+  (COND ((= P 0) (HOJA))
+        (T (NODO P))))
+```
+
+`GEN` genera un árbol de profundidad `P`: en el nivel 0 una hoja (variable o constante entre −2 y 2); en los demás, un nodo `+`, `*` (o `POT` con exponente 0, 1 ó 2). Los **exponentes están limitados a 0..2** a propósito: así no hay división por cero ni se calculan potencias enormes, y los puntos de evaluación son pequeños (−3..3) para no desbordar el entero.
+
+```lisp
+(DEFUN VALOR (E)
+  (EVALEXPR (SUBST (SUBST E 'X VX) 'Y VY)))
+```
+
+`VALOR` sustituye `X` e `Y` por números y evalúa: es el mismo `SUBST` + `EVALEXPR` del Capítulo 11, usado ahora como **oráculo**: el árbol y su simplificación, evaluados por el mismo método, tienen que dar lo mismo.
+
+Con 40 casos (120 comprobaciones) y semilla 20261214 el resultado es:
+
+```
+CASAUTO-OK
+```
+
+## 23.3 El descubrimiento: el recolector de basura corre al 80 %
+
+El primer intento del autotest tenía una sola función `CASO` que sorteaba, simplificaba, expandía y comparaba. Falló: `* HEAP EXHAUSTED *`, y el intérprete **olvidó todas las definiciones**. Descomponer `CASO` en pasos más pequeños no lo arregló. La causa hay que buscarla en cómo gestiona la memoria el intérprete, y conviene entenderla porque afecta a *todo* lo que hagas en MyLISP:
+
+- El heap tiene **32 768 celdas**. Cada `CONS`, cada llamada a función, cada variable local gasta celdas.
+- La memoria que ya no se usa se recupera con un **recolector de basura** (GC).
+- El GC **solo corre entre dos líneas de nivel superior**, nunca a mitad de una evaluación.
+- Y solo corre **cuando el heap está al 80 % o más**.
+
+La consecuencia es incómoda. Si el heap está al 79 % (unas 25 900 celdas ocupadas, de las cuales mucha es basura recuperable), **la línea siguiente tiene solo 6 900 celdas libres**, aunque haya 25 000 de basura. Un paso que gaste 8 000 celdas agota el heap. Y no es un caso raro: un solo `IGUAL?` sobre un producto pequeño ya gasta unas 8 000.
+
+Por eso:
+
+1. La unidad de memoria que importa es **el coste de una línea de nivel superior**, no el de la función entera. En la tabla del §23.4 se mide ese coste.
+2. El autotest está dividido en pasos pequeños **y entre cada dos lleva `(CLEAN)`**, que fuerza el GC:
+
+```lisp
+(NUEVO)
+(CLEAN)
+(C1)
+(CLEAN)
+(C2)
+(CLEAN)
+(C3)
+(CLEAN)
+```
+
+   `CLEAN` es un comando del nivel superior (como `STATUS` o `NEW`) que está en todas las versiones. Imprime dos líneas con el estado antes y después, así que la salida del autotest es verbosa; es el precio de la fiabilidad.
+3. **En el Next, `(CLEAN)` dentro de un fichero cargado con `LOAD` se ignora**, y durante `LOAD` el GC tampoco corre solo (ver §8.3). Allí `CASAUTO.LSP` solo define las funciones; los pasos se teclean a mano: `(NUEVO)`, `(C1)`, `(C2)`, `(C3)`, tantas veces como se quiera. Los casos tecleados llenan el heap igual, pero cada línea es un nivel superior y el GC corre entre ellas.
+
+> **La lección general.** Si un programa simbólico "se cuelga con expresiones grandes", antes de culpar al algoritmo mide cuántas celdas gasta cada línea de nivel superior, y cuánto margen hay hasta el siguiente GC. Dividir el trabajo en llamadas separadas es una técnica de programación de primer orden en una máquina de 32 768 celdas.
+
+## 23.4 Cuánto cuesta cada cosa
+
+Todas las cifras, **celdas de heap gastadas por una línea de nivel superior** (intérprete de Windows 1.5, heap inicial con `CAS.LSP` cargado; se mide con `(STATUS)` antes y después):
+
+| Operación | Celdas |
+|---|---|
+| `(ISCONST? 3)` | 14 |
+| `(LONG3? '(+ X Y))` | 34 |
+| `(ISSUM? '(+ X Y))` | 47 |
+| `(EXPLESS? 'X 'Y)` | 109 |
+| `(CMPEXP '(* X Y) '(* X Z))` | 405 |
+| `(SIMP '(+ X X))` | 617 |
+| `(SIMP '(+ (+ (* X Y) (* X Z)) (+ (* 2 X) Y)))` | 5 313 |
+| `(EXPAND '(POT (+ X 1) 2))` | 2 835 |
+| `(EXPAND '(POT (+ X Y) 3))` | 8 285 |
+| `(EXPAND '(POT (+ X Y) 4))` | 13 751 |
+| `(EXPAND '(* (+ A B) (* (+ C D) (+ E F))))` | 15 157 |
+| `(PRINTMAT (EXPAND '(POT (+ X 1) 4)))` | unas 14 000 |
+
+Dos conclusiones. Una llamada elemental cuesta del orden de **diez a quince celdas** (las del propio marco de la llamada), de modo que el coste de un algoritmo en celdas es, a grandes rasgos, **diez veces su número de llamadas**. Y la mejor optimización de un CAS es **evitar llamadas**: se redujo `SIMP` aplanando una vez la suma completa (en vez de aplanar en cada nivel) y se comparó con una vía rápida (variable contra variable) antes de calcular rangos; bajó de 7 744 a 5 313 celdas el `SIMP` de una suma de cuatro términos.
+
+## 23.5 Recursos del CAS
+
+Medido en el intérprete de Windows tras `(LOAD "CAS.LSP")`:
+
+| Recurso | Original (v1.0) | Final | Límite |
+|---|---|---|---|
+| Funciones definidas | 59 | 133 | — |
+| Símbolos | 137 | 237 | 512 |
+| Cadenas distintas | 12 | 36 | 255 (90 en el contrato de portabilidad) |
+| Heap tras cargar | 6 459 celdas (19 %) | 7 791 (23 %) | 32 768 |
+| Tamaño del fichero | 10 250 bytes | 22 498 bytes | — |
+
+El CAS cabe holgadamente en la tabla de símbolos, y las 36 cadenas quedan por debajo del tope de 90 del contrato. Pero **ojo con la suma**: cargar `CAS.LSP`, `CASREG.LSP` y las pruebas añade símbolos (con `CASREG` son 286 de 512). Y el C64 llegó a 241 símbolos con la versión original de `CAS.LSP` más `PCAS.LSP`; con la nueva, la cuenta estimada es de unos 340. **Eso es una estimación, no una medida en el C64**: queda pendiente probarla en la máquina real.
+
+Y un recordatorio de portabilidad que conviene repetir. Las reglas del contrato que el código final cumple (comprobado con un pequeño script, `lint.py`, que se puede reproducir): ninguna forma de nivel superior supera los 500 caracteres una vez unidas sus líneas (`ERR: expression too long` si no), ningún nombre colisiona en sus 8 primeros caracteres, ni el CAS usa `RANDOM`, `READ`, `SAVE` ni otros nombres de primitivas. **`CAS.LSP` funciona con MyLISP 1.1**; solo `CASIN.LSP` (`READ`) y `CASAUTO.LSP` (`RANDOM`, `SEED`) piden la 1.5.
+
+## 23.6 Ejercicios
+
+1. Añade a `CASREG.LSP` tres comprobaciones nuevas sobre exponentes: `(POT X 0)`, `(POT 0 0)` (¿qué debería ocurrir?) y `(POT 2 -2)`.
+2. Cambia la semilla de `CASAUTO.LSP`. ¿Salen distintas expresiones? ¿Y si usas la misma dos veces?
+3. Escribe una propiedad nueva para el autotest: *derivar y luego evaluar* debe dar lo mismo que *expandir, derivar y evaluar*. ¿Cuántas celdas gasta el paso? ¿Cabe en un solo nivel superior?
+4. Mide en tu máquina cuántas celdas gasta `(EXPAND '(POT (+ X Y) 4))`. ¿Y si el heap acaba de llenarse al 75 %?
+
+<div style="page-break-before: always;"></div>
+
+\newpage
+
+# Capítulo 24 — Resumen de nuestro CAS: qué construimos y qué no
 
 > **En una frase:** cerramos la Parte II con una chuleta de uso —para cuando vuelvas dentro de unas semanas y solo quieras *usar* el CAS sin releer el código fuente— y con un balance honesto de lo que este pequeño sistema de álgebra simbólica sabe hacer y de lo que, deliberadamente, dejamos fuera.
 
-## 20.1 Vocabulario básico (las reglas de entrada)
+## 24.1 Vocabulario básico (las reglas de entrada)
 
 - Toda expresión de entrada se construye o bien con los constructores del Capítulo 10/13 (`MAKESUM`, `MAKEPROD`, `MAKEPOW`), o bien escribiendo directamente una lista citada con los tres operadores que el CAS reconoce: `'(+ ...)`, `'(* ...)`, `'(POT ...)`. Las dos formas producen exactamente la misma estructura interna; la lista citada es más rápida de teclear, los constructores son más cómodos cuando la expresión se arma dentro de código Lisp a partir de variables.
 - Las variables de cálculo siempre van citadas: `'X`, no `X` a secas (si no, MyLISP intentaría evaluar `X` como si fuera una variable de programa, no un símbolo matemático).
-- **No hay operador de resta ni de división en el árbol.** El CAS solo reconoce `+`, `*` y `POT`. Una resta se expresa como una suma con coeficiente negativo: `x - 3` se escribe `'(+ X -3)` o `(MAKESUM 'X -3)`; `x - y` se escribe `'(+ X (* -1 Y))`. `PRINTMAT` (ver más abajo) sí sabe mostrar esto como `x - 3`/`x - y` de forma legible, aunque internamente sea una suma.
+- **No hay operador de resta ni de división en el árbol.** (Esto sigue siendo cierto para el *árbol*; desde el Capítulo 22, `NORM` y `ANALIZA` aceptan `-` y `/` en la entrada y los traducen a `+`, `*` y `POT`.) El CAS solo reconoce `+`, `*` y `POT`. Una resta se expresa como una suma con coeficiente negativo: `x - 3` se escribe `'(+ X -3)` o `(MAKESUM 'X -3)`; `x - y` se escribe `'(+ X (* -1 Y))`. `PRINTMAT` (ver más abajo) sí sabe mostrar esto como `x - 3`/`x - y` de forma legible, aunque internamente sea una suma.
 
-## 20.2 Guía rápida de la API
+## 24.2 Guía rápida de la API
 
 **Las funciones de uso directo:**
 
@@ -5762,7 +6562,11 @@ Con `PRINTMAT`, el CAS construido a lo largo de estos diez capítulos queda comp
 | `(DERIVA E VBL)` | Deriva `E` respecto a `VBL` y devuelve el resultado ya simplificado. |
 | `(DERIVAEN E VBL VAL)` | Deriva `E` respecto a `VBL` y evalúa el resultado sustituyendo `VBL` por `VAL`. Solo fija esa variable — si `E` tiene más de una, las demás quedan libres (ver el ejemplo de dos variables más abajo). |
 | `(EVALEXPR (SUBST E VBL VAL))` | Evalúa numéricamente una expresión **ya existente** (sin derivar), fijando `VBL` en `VAL`. |
-| `(PRINTMAT E)` | Muestra cualquier expresión del CAS en notación matemática legible. |
+| `(PRINTMAT E)` | Muestra cualquier expresión del CAS en notación matemática legible (sin límite de longitud, Cap. 22). |
+| `(EXPAND E)` | Expande productos y potencias de sumas y devuelve la forma polinómica canónica (Cap. 21). |
+| `(IGUAL? A B)` | `T` si `A` y `B` son el mismo polinomio. Un `T` es una garantía; un `NIL` es "no he podido demostrarlo" (Cap. 21). |
+| `(ANALIZA LISTA)` | Convierte una expresión infija escrita como lista, p. ej. `'(2 * X + 1)`, en el árbol del CAS (Cap. 22). |
+| `(CAS)` | Solo con `CASIN.LSP` y MyLISP 1.5: lee una orden (`S`, `E`, `D`, `A`) y sus datos con `READ` (Cap. 22). |
 
 **Piezas para componer tú mismo** (la filosofía del Capítulo 17: nada de funciones gigantes con banderas, se combinan estas piezas pequeñas según haga falta):
 
@@ -5771,11 +6575,13 @@ Con `PRINTMAT`, el CAS construido a lo largo de estos diez capítulos queda comp
 | `(SUBST E VBL VAL)` | Sustituye `VBL` por `VAL` dentro de `E`, sin evaluar. |
 | `(DERIV E VBL)` | Derivada simbólica **cruda**, sin simplificar (la de `DERIVA` menos el paso de `SIMP`). |
 | `(SIMP E)` | Simplifica cualquier expresión ya construida, recursivamente en todo el árbol. |
-| `(EVALEXPR E)` | Evalúa numéricamente `E` si no tiene variables libres; si las tiene, devuelve el centinela `VARLIBRE` (Capítulo 11). |
+| `(EVALEXPR E)` | Evalúa numéricamente `E` si no tiene variables libres; si las tiene, devuelve el centinela `VARLIBRE` (Capítulo 11). Si la entrada es inválida devuelve `ERRCAS` (Capítulo 20). |
+| `(NORM E)` | Traduce una expresión prefija con `+ * -` y `/` de cualquier número de argumentos al árbol binario del CAS (Cap. 22). |
+| `(EXPR? E)` | `T` si `E` es una expresión bien formada (Cap. 20). |
 
 Para más de una variable libre, se encadena `SUBST` a mano tantas veces como haga falta antes de `EVALEXPR` — no existe (ni hace falta) una versión de `DERIVAEN` con más parámetros.
 
-## 20.3 Tabla de traducción: matemáticas → MyLISP
+## 24.3 Tabla de traducción: matemáticas → MyLISP
 
 | Expresión matemática | Construcción en MyLISP |
 |---|---|
@@ -5789,7 +6595,7 @@ Para más de una variable libre, se encadena `SUBST` a mano tantas veces como ha
 | `(x + y)²` | `(MAKEPOW (MAKESUM 'X 'Y) 2)` — o `'(POT (+ X Y) 2)` |
 | `x²·y³` | `(MAKEPROD (MAKEPOW 'X 2) (MAKEPOW 'Y 3))` |
 
-## 20.4 Ejemplo de flujo completo
+## 24.4 Ejemplo de flujo completo
 
 ```lisp
 ; Definir la funcion: f(x) = x^2 + 3x
@@ -5816,7 +6622,7 @@ Fíjate en `3 + 2x`, no `2x + 3` — no es un error, es el orden canónico del C
 (EVALEXPR (SUBST (SUBST (DERIVA G 'X) 'X 3) 'Y 4))   ; -> 14
 ```
 
-## 20.5 Lo que nuestro CAS sabe hacer
+## 24.5 Lo que nuestro CAS sabe hacer
 
 Vale la pena decirlo en positivo antes de pasar a las limitaciones, porque la lista es más larga de lo que parece cuando se ha ido construyendo capítulo a capítulo sin dar un paso atrás para mirar el conjunto:
 
@@ -5826,17 +6632,24 @@ Vale la pena decirlo en positivo antes de pasar a las limitaciones, porque la li
 - **Simplifica de verdad, no solo superficialmente**: aplica identidades algebraicas en el momento de construir cada nodo (Capítulo 13), combina términos semejantes dentro de sumas (Capítulo 14) y factores repetidos dentro de productos (Capítulo 16), y recorre el árbol completo para que la simplificación no se quede a medias en el primer nivel (Capítulo 15).
 - **Produce un resultado canónico y estable**: la misma expresión matemática, escrita de formas distintas, siempre se reduce al mismo árbol interno — incluyendo un orden alfabético real entre variables de cualquier longitud (Capítulo 18).
 - **Muestra el resultado en notación matemática legible**, con la puntuación mínima de paréntesis que necesita cada subexpresión según su precedencia (Capítulo 19) — en vez de obligar a leer S-expressions.
+- **Protesta en vez de mentir**: valida sus entradas, avisa de lo que ha ido mal y devuelve un centinela que las demás funciones propagan, en vez de perder términos o colgar el intérprete (Capítulo 20).
+- **Expande y compara**: `EXPAND` convierte cualquier expresión polinómica en su forma canónica, e `IGUAL?` decide si dos expresiones son iguales como polinomios (Capítulo 21).
+- **Lee notación infija** (`X POT 3 + 2 * X`) con un analizador de descenso recursivo (Capítulo 22), y se **prueba a sí mismo** con una batería fija y con expresiones aleatorias (Capítulo 23).
 - Todo ello construido con las mismas piezas de MYLISP que se presentaron en la Parte I: listas, recursión, `LAMBDA`, `COND`, homoiconicidad — sin ningún truco ni primitiva mágica añadida a mitad de camino (§10.1).
 
-## 20.6 Las fronteras conocidas: lo que nuestro CAS no hace
+## 24.6 Las fronteras conocidas: lo que nuestro CAS no hace
 
-- **No soporta exponentes simbólicos** (`x^y` con `y` variable) — `DPOW`/`ADDBASE` asumen que el exponente es siempre una constante numérica conocida (Capítulos 12 y 16). Un CAS real necesitaría reglas de derivación distintas para este caso (la regla general de derivación logarítmica), que quedan fuera del alcance de este manual.
-- **No garantiza un orden canónico entre estructuras compuestas** — solo entre constantes y entre variables (comparación alfabética real desde el Capítulo 18). Dos sumas o productos de expresiones compuestas pueden aparecer en distinto orden según cómo se construyeron.
-- **`PRINTMAT` no imprime expresiones muy largas** — cada pieza intermedia que genera pasa por `STRCAT`, que trunca a 36 caracteres (Capítulo 19). Para las expresiones de este manual nunca se llega a ese límite, pero es una limitación real, no cosmética.
-- **La tabla de cadenas del intérprete tiene solo 50 entradas**, y el recolector de basura solo se dispara mirando la ocupación del heap principal, no la de `strtab` (hallazgo del Capítulo 19). Si encadenas muchas llamadas a `PRINTMAT`/`STR<`/`SYMNAME` seguidas en una sesión larga, puede agotarse antes de que el heap principal dé motivo a un GC. Si pasa, reinicia el intérprete o divide las pruebas en bloques más pequeños cargados por separado.
+La versión original de esta lista (Capítulos 10-19) tenía cinco entradas. Tres se resolvieron en los Capítulos 20-22; se señala cuáles, y cuáles siguen vigentes.
+
+- **Exponentes simbólicos: resuelto en parte (Capítulo 20).** `x^y` se deriva respecto de `x` cuando `y` no contiene `x`. Sigue sin soportar `x^x` ni `2^x`: derivarlas exige el logaritmo (`ERRCAS` con el mensaje *exponente con la variable*).
+- **Orden canónico entre estructuras compuestas: resuelto (Capítulo 21).** `CMPEXP` es un orden total; `X² + Y²` e `Y² + X²` producen el mismo árbol.
+- **`PRINTMAT` truncaba a 36 caracteres: resuelto (Capítulo 22).** Ahora imprime con `DISPLAY` trozo a trozo, sin acumular en una cadena.
+- **Memoria: sigue siendo la frontera real (Capítulos 21 y 23).** `EXPAND` de `(x+y)^5` gasta unas 20 000 de las 32 768 celdas del heap; el recolector de basura solo corre entre líneas de nivel superior y solo al 80 %. Un CAS de este tamaño no es un CAS para expresiones grandes.
+- **`IGUAL?` es incompleto (Capítulo 21).** Trata `(x+1)^-1` como un átomo opaco: no sabe que `(x+1)^-1·(x+1) = 1`. Un `T` es una garantía; un `NIL` no lo es.
+- **Las tablas del intérprete son finitas.** El CAS usa 237 de 512 símbolos y 36 cadenas (Capítulo 23). En el Next y el C64 no se ha medido la versión nueva; la cifra del C64 con `PCAS.LSP` es una estimación.
 - **No incluye integración simbólica, resolución de ecuaciones, ni funciones trascendentes** (`SIN`, `COS`, `LOG`...) — quedaron fuera de alcance desde el planteamiento inicial del manual, no por limitación de última hora. Cada una de ellas es, en sí misma, un capítulo entero de reglas nuevas: integrar exige reconocer patrones y a veces no tiene solución elemental; resolver ecuaciones exige manipular la expresión hacia el lado contrario de un `=` que este CAS ni siquiera representa; las funciones trascendentes exigirían extender `DERIV`, `SIMP` y `PRINTMAT` con casos nuevos para cada una.
 
-## 20.7 De este CAS a un CAS real
+## 24.7 De este CAS a un CAS real
 
 El §10.1 abría la Parte II recordando que sistemas como Macsyma, Maple, Mathematica, Maxima o SymPy hacen, en esencia, lo mismo que este CAS pequeño: representar expresiones simbólicamente y transformarlas aplicando reglas. La diferencia no es de naturaleza, sino de escala — más reglas de derivación e integración cubriendo más funciones, más estrategias de simplificación compitiendo entre sí para elegir la forma "más simple" (un problema nada trivial: ¿qué es más simple, `(x+1)²` o `x²+2x+1`?), soporte para números complejos y matrices, resolución de ecuaciones y sistemas, y años de trabajo en optimizar todo eso para que sea rápido con expresiones de miles de términos.
 
@@ -6099,7 +6912,7 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
 
 # Apéndice D — Referencia rápida del CAS: todas las funciones
 
-> A diferencia de la guía de uso del Capítulo 20 —pensada para quien solo quiere *usar* el CAS ya construido—, este apéndice cataloga **las 59 funciones de `CAS.LSP`**, una por una, tal como quedaron en su versión final tras los diez capítulos de la Parte II. Es la referencia a la que acudir para saber, de un vistazo, qué recibe y qué devuelve cualquier función del fichero.
+> A diferencia de la guía de uso del Capítulo 24 —pensada para quien solo quiere *usar* el CAS ya construido—, este apéndice cataloga las funciones de `CAS.LSP`. Las secciones D.1 a D.9 describen las 59 funciones de la versión original (Capítulos 10-19), **con las salvedades que recoge D.10**: algunas cambiaron en los Capítulos 20-22 y otras desaparecieron. D.10 cataloga las funciones nuevas. Es la referencia a la que acudir para saber, de un vistazo, qué recibe y qué devuelve cualquier función del fichero.
 
 ## D.1 Representación y constructores (Capítulo 10)
 
@@ -6205,23 +7018,63 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
 | `INFIJO` | `(INFIJO E MINIMA)` | La representación en texto infija de `E`, con los paréntesis mínimos necesarios dada la precedencia `MINIMA` del contexto. |
 | `PRINTMAT` | `(PRINTMAT E)` | Muestra `E` en notación matemática legible y termina la línea; no devuelve un valor útil (efecto de salida). |
 
+## D.10 Cambios de los Capítulos 20 a 23
+
+**Funciones que cambiaron de comportamiento** (mismo nombre, mismo uso):
+
+| Función | Qué cambió |
+|---|---|
+| `ISSUM?`, `ISPROD?`, `ISPOW?` | Comprueban además que la lista tenga exactamente tres elementos (Cap. 20). |
+| `MAKEPOW`, `EVALPOW` | Exponentes enteros negativos (resultado racional exacto); exponente no entero o base 0 con exponente negativo → `ERRCAS` (Cap. 20). |
+| `SUBST`, `EVALEXPR`, `DERIV`, `SIMP` | Cláusula final por defecto: forma desconocida → mensaje y `ERRCAS` (Cap. 20). |
+| `DPOW` | Acepta un exponente simbólico si no contiene la variable (Cap. 20). |
+| `ADDBASE` | Suma los exponentes simbólicamente (Cap. 20). |
+| `SIMP` (sumas) | Aplana una sola vez, simplifica cada término y agrupa (Cap. 23, menos celdas). |
+| `DERIVA`, `DERIVAEN`, `PRINTMAT` | Validan la entrada con `EXPR?`. `PRINTMAT` imprime con `DISPLAY` (sin límite de 36 caracteres) (Caps. 20 y 22). |
+| `EXPLESS?`, `INSERTA`, `ORDENA` | Usan `CMPEXP`, un orden total (Cap. 21). |
+| `PRECOP` | Constantes no enteras tienen precedencia 2 (se envuelven en paréntesis). |
+
+**Funciones eliminadas:** `TIPORDEN` (sustituida por `RANGO`), y `ENVOLVER`, `INFBASE`, `INFPROD`, `INFSUMA`, `INFIJO` (sustituidas por la familia `IMPR*`).
+
+**Funciones nuevas** (80):
+
+| Grupo | Funciones |
+|---|---|
+| Validación y errores (Cap. 20) | `LONG3?` (¿lista de exactamente tres elementos?), `FALLO?` (¿es `VARLIBRE` o `ERRCAS`?), `ERRORCAS` (`MSG E`: imprime el aviso si `CASMSG` es `T`, devuelve `ERRCAS`), `EXPR?` (¿expresión bien formada?), `CONTIENE?` (`E VBL`: ¿aparece la variable?) |
+| Aritmética entera (Cap. 20) | `ABSNUM`, `ENT`, `ENTERO?` (¿es entero?), `POTPOS` (potencia con exponente ≥ 0) |
+| `SIMP` (Cap. 23) | `SIMPTERMS`, `APLANA`, `SIMPS` |
+| Orden total (Cap. 21) | `RANGO`, `CMPNUM`, `CMPSTR`, `CMPARGS`, `CMPCOMP`, `CMPEXP` (devuelve −1, 0 ó 1) |
+| Polinomios (Cap. 21) | `FCMP`, `MONCMP`, `MONCMP2`, `MONCMP3` (comparan monomios); `MONMUL`, `MONMUL2`, `MONSUMA`, `MONPOW` (operan sobre monomios); `TSUMA`, `TMUL`, `PINS`, `PINS2`, `PADD`, `PADD2`, `PMUL`, `PMUL1`, `PPOTN` (términos y polinomios); `TATOMO`, `TPOT`, `TPOTENT`, `TPOTNEG`, `EXPONEXP`, `TOPOLY`, `FROMPOLY`, `MONALIST`; y las dos de uso directo `EXPAND`, `IGUAL?` |
+| Salida (Cap. 22) | `ENVUELVE?`, `IMPR`, `IMPRCUERPO`, `EMPIEZANUM?`, `IMPRCOEF`, `IMPRPROD`, `IMPRTERMS`, `IMPRRESTO` |
+| Azúcar prefijo (Cap. 22) | `NEGA`, `INVA`, `MAPA`, `PLEGAR`, `NORM`, `NORMLIST`, `NORMOP`, `NSUMA`, `NPROD`, `NRESTA`, `NDIV`, `NPOT` |
+| Analizador infijo (Cap. 22) | `OPERADOR?`, `ERRPARSE`, `PATOMO`, `PGRUPO`, `PPOT`, `PPOT2`, `PUNARIO`, `PNEG`, `PTERM`, `PTERM2`, `PTERM3`, `PSUMA`, `PSUMA2`, `PSUMA3`, `ANALIZA` |
+
+**Variable global nueva:** `CASMSG` (`T` por defecto). Con `(DEFINE CASMSG NIL)` el CAS no imprime sus avisos.
+
+
 # Apéndice E — Código fuente completo de `CAS.LSP`
 
-> El listado completo, tal como queda tras los diez capítulos de la Parte II, en el mismo orden en que se fue construyendo. Pensado para copiarlo a un fichero `CAS.LSP` y cargarlo de una sola vez con `(LOAD "CAS.LSP")` (o el nombre de fichero de 8 caracteres que use tu plataforma, sección 8.3), sin tener que ir capítulo por capítulo a buscar cada función. Para saber qué recibe y qué devuelve cada una, consulta el Apéndice D.
+> El listado completo, tal como queda tras los capítulos 10 a 23 (133 funciones, unos 22 KB), en el orden de los ficheros `CAS01`-`CAS22`. Pensado para copiarlo a un fichero `CAS.LSP` y cargarlo de una sola vez con `(LOAD "CAS.LSP")` (o el nombre de fichero de 8 caracteres que use tu plataforma, sección 8.3), sin tener que ir capítulo por capítulo a buscar cada función. Para saber qué recibe y qué devuelve cada una, consulta el Apéndice D.
 
 ```lisp
 ; ===========================================================
-; Capítulo 10 — Representación y abstracción de datos
+; CAS01 - Capitulo 10: Representacion y abstraccion de datos
 ; ===========================================================
+; Interruptor de avisos (Cap.20): T muestra los mensajes del CAS.
+(DEFINE CASMSG T)
 ; ** PREDICADOS DE CLASIFICACION **
+; Desde el Cap.20 tambien comprueban la aridad: tres elementos exactos.
 (DEFUN ISCONST? (E) (NUMBERP E))
 (DEFUN ISVAR? (E) (SYMBOLP E))
+; LONG3? supone que E es una lista no vacia
+(DEFUN LONG3? (E)
+  (AND (CDR E) (CDR (CDR E)) (NULL (CDR (CDR (CDR E))))))
 (DEFUN ISSUM? (E)
-  (AND (LISTP E) (EQ (CAR E) '+)))
+  (AND (LISTP E) E (EQ (CAR E) '+) (LONG3? E)))
 (DEFUN ISPROD? (E)
-  (AND (LISTP E) (EQ (CAR E) '*)))
+  (AND (LISTP E) E (EQ (CAR E) '*) (LONG3? E)))
 (DEFUN ISPOW? (E)
-  (AND (LISTP E) (EQ (CAR E) 'POT)))
+  (AND (LISTP E) E (EQ (CAR E) 'POT) (LONG3? E)))
 ; ** SELECTORES **
 (DEFUN ADDEND (E) (CAR (CDR E)))
 (DEFUN AUGEND (E) (CAR (CDR (CDR E))))
@@ -6229,7 +7082,7 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
 (DEFUN FACTOR2 (E) (CAR (CDR (CDR E))))
 (DEFUN BASE (E) (CAR (CDR E)))
 (DEFUN EXPON (E) (CAR (CDR (CDR E))))
-; ** CONSTRUCTORES (version inteligente, actualizados en el Capitulo 13) **
+; ** CONSTRUCTORES (version inteligente, actualizados en Capitulo 13) **
 (DEFUN CERO? (X) (AND (ISCONST? X) (= X 0)))
 (DEFUN UNO?  (X) (AND (ISCONST? X) (= X 1)))
 (DEFUN MAKESUM (A1 A2)
@@ -6247,46 +7100,66 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
   (COND ((CERO? E) 1)
         ((UNO? E) B)
         ((UNO? B) 1)
-        ((AND (ISCONST? B) (ISCONST? E)) (POTENCIA B E))
+        ((AND (ISCONST? B) (ISCONST? E) (ENTERO? E)) (POTENCIA B E))
         (T (LIST 'POT B E))))
 ; ===========================================================
-; Capítulo 11 — Sustitución (SUBST) y evaluación numérica
+; CAS02 - Capitulo 11: Sustitucion (SUBST) y evaluacion numerica
 ; ===========================================================
 (DEFUN SUBST (E VBL VAL)
   (COND ((ISCONST? E) E)
-        ((ISVAR? E)
-         (COND ((EQ E VBL) VAL)
-               (T E)))
+        ((ISVAR? E) (COND ((EQ E VBL) VAL) (T E)))
         ((ISSUM? E)
          (MAKESUM (SUBST (ADDEND E) VBL VAL)
-                   (SUBST (AUGEND E) VBL VAL)))
+                  (SUBST (AUGEND E) VBL VAL)))
         ((ISPROD? E)
          (MAKEPROD (SUBST (FACTOR1 E) VBL VAL)
-                    (SUBST (FACTOR2 E) VBL VAL)))
+                   (SUBST (FACTOR2 E) VBL VAL)))
         ((ISPOW? E)
          (MAKEPOW (SUBST (BASE E) VBL VAL)
-                   (SUBST (EXPON E) VBL VAL)))))
+                  (SUBST (EXPON E) VBL VAL)))
+        (T (ERRORCAS "forma desconocida:" E))))
+; ** CENTINELAS Y AVISOS (Cap.11 y Cap.20) **
 (DEFUN LIBRE? (X) (EQ X 'VARLIBRE))
-(DEFUN POTENCIA (B N)
+(DEFUN FALLO? (X) (OR (EQ X 'VARLIBRE) (EQ X 'ERRCAS)))
+(DEFUN ERRORCAS (MSG E)
+  (PROGN (IF CASMSG
+             (PROGN (DISPLAY "CAS: ") (DISPLAY MSG)
+                    (DISPLAY " ") (PRINT E))
+             NIL)
+         'ERRCAS))
+; ** ENTERO? y POTENCIA (Cap.20) **
+(DEFUN ABSNUM (N) (COND ((< N 0) (- 0 N)) (T N)))
+(DEFUN ENT (N P)
+  (COND ((< N 1) (= N 0))
+        ((>= N P) (ENT (- N P) P))
+        (T (ENT N (DIV P 10)))))
+(DEFUN ENTERO? (N)
+  (AND (NUMBERP N) (ENT (ABSNUM N) 1000000000)))
+(DEFUN POTPOS (B N)
   (COND ((= N 0) 1)
-        (T (* B (POTENCIA B (- N 1))))))
+        (T (* B (POTPOS B (- N 1))))))
+(DEFUN POTENCIA (B N)
+  (COND ((NOT (ENTERO? N)) (ERRORCAS "exponente no entero:" N))
+        ((>= N 0) (POTPOS B N))
+        ((= B 0) (ERRORCAS "division por cero:" B))
+        (T (/ 1 (POTPOS B (- 0 N))))))
 (DEFUN EVALSUMA (E)
   (LET ((A (EVALEXPR (ADDEND E))))
-    (COND ((LIBRE? A) A)
+    (COND ((FALLO? A) A)
           (T (LET ((B (EVALEXPR (AUGEND E))))
-               (COND ((LIBRE? B) B)
+               (COND ((FALLO? B) B)
                      (T (+ A B))))))))
 (DEFUN EVALPROD (E)
   (LET ((A (EVALEXPR (FACTOR1 E))))
-    (COND ((LIBRE? A) A)
+    (COND ((FALLO? A) A)
           (T (LET ((B (EVALEXPR (FACTOR2 E))))
-               (COND ((LIBRE? B) B)
+               (COND ((FALLO? B) B)
                      (T (* A B))))))))
 (DEFUN EVALPOW (E)
   (LET ((B (EVALEXPR (BASE E))))
-    (COND ((LIBRE? B) B)
+    (COND ((FALLO? B) B)
           (T (LET ((N (EVALEXPR (EXPON E))))
-               (COND ((LIBRE? N) N)
+               (COND ((FALLO? N) N)
                      (T (POTENCIA B N))))))))
 (DEFUN EVALEXPR (E)
   (COND ((ISCONST? E) E)
@@ -6296,26 +7169,41 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
                 'VARLIBRE))
         ((ISSUM? E) (EVALSUMA E))
         ((ISPROD? E) (EVALPROD E))
-        ((ISPOW? E) (EVALPOW E))))
+        ((ISPOW? E) (EVALPOW E))
+        (T (ERRORCAS "forma desconocida:" E))))
 ; ===========================================================
-; Capítulo 12 — Derivación simbólica cruda (DERIV)
+; CAS03 - Capitulo 12: Derivacion simbolica cruda (DERIV)
 ; ===========================================================
+; CONTIENE? (Cap.20): aparece la variable VBL dentro de E?
+(DEFUN CONTIENE? (E VBL)
+  (COND ((ISCONST? E) NIL)
+        ((ISVAR? E) (EQ E VBL))
+        ((OR (ISSUM? E) (ISPROD? E) (ISPOW? E))
+         (OR (CONTIENE? (FACTOR1 E) VBL)
+             (CONTIENE? (FACTOR2 E) VBL)))
+        (T NIL)))
 (DEFUN DSUMA (E VBL)
   (MAKESUM (DERIV (ADDEND E) VBL) (DERIV (AUGEND E) VBL)))
 (DEFUN DPROD (E VBL)
   (MAKESUM (MAKEPROD (DERIV (FACTOR1 E) VBL) (FACTOR2 E))
             (MAKEPROD (FACTOR1 E) (DERIV (FACTOR2 E) VBL))))
+; regla de la potencia con exponente que no depende de VBL (Cap.20)
 (DEFUN DPOW (E VBL)
-  (MAKEPROD (MAKEPROD (EXPON E) (MAKEPOW (BASE E) (- (EXPON E) 1)))
-             (DERIV (BASE E) VBL)))
+  (COND ((CONTIENE? (EXPON E) VBL)
+         (ERRORCAS "exponente con la variable:" E))
+        (T (MAKEPROD
+             (MAKEPROD (EXPON E)
+                       (MAKEPOW (BASE E) (MAKESUM (EXPON E) -1)))
+             (DERIV (BASE E) VBL)))))
 (DEFUN DERIV (E VBL)
   (COND ((ISCONST? E) 0)
         ((ISVAR? E) (COND ((EQ E VBL) 1) (T 0)))
         ((ISSUM? E) (DSUMA E VBL))
         ((ISPROD? E) (DPROD E VBL))
-        ((ISPOW? E) (DPOW E VBL))))
+        ((ISPOW? E) (DPOW E VBL))
+        (T (ERRORCAS "forma desconocida:" E))))
 ; ===========================================================
-; Capítulo 14 — Orden canónico y términos semejantes (SIMPSUM)
+; CAS05 - Capitulo 14: Orden canonico y terminos semejantes
 ; ===========================================================
 (DEFUN COEF (E)
   (COND ((ISCONST? E) E)
@@ -6351,19 +7239,30 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
                       (REBUILD (CDR ALIST))))))
 (DEFUN SIMPSUM (E) (REBUILD (ORDENA (AGRUPA (FLATSUM E)))))
 ; ===========================================================
-; Capítulo 15 — Simplificación de árbol completo (SIMP)
+; CAS06 - Capitulo 15: Simplificacion de arbol completo (SIMP)
 ; ===========================================================
+; SIMPTERMS simplifica cada elemento de una lista de terminos
+(DEFUN SIMPTERMS (L)
+  (COND ((NULL L) NIL)
+        (T (CONS (SIMP (CAR L)) (SIMPTERMS (CDR L))))))
+; APLANA vuelve a aplanar las sumas que hayan surgido al simplificar
+(DEFUN APLANA (L)
+  (COND ((NULL L) NIL)
+        (T (APPEND (FLATSUM (CAR L)) (APLANA (CDR L))))))
+; una suma se aplana UNA vez, se simplifica cada termino y se agrupa
+(DEFUN SIMPS (E)
+  (REBUILD (ORDENA (AGRUPA (APLANA (SIMPTERMS (FLATSUM E)))))))
 (DEFUN SIMP (E)
   (COND ((ISCONST? E) E)
         ((ISVAR? E) E)
-        ((ISSUM? E)
-         (SIMPSUM (MAKESUM (SIMP (ADDEND E)) (SIMP (AUGEND E)))))
+        ((ISSUM? E) (SIMPS E))
         ((ISPROD? E)
          (SIMPPROD (MAKEPROD (SIMP (FACTOR1 E)) (SIMP (FACTOR2 E)))))
         ((ISPOW? E)
-         (MAKEPOW (SIMP (BASE E)) (SIMP (EXPON E))))))
+         (MAKEPOW (SIMP (BASE E)) (SIMP (EXPON E))))
+        (T (ERRORCAS "forma desconocida:" E))))
 ; ===========================================================
-; Capítulo 16 — Simplificador de productos (SIMPPROD)
+; CAS07 - Capitulo 16: Simplificador de productos (SIMPPROD)
 ; ===========================================================
 (DEFUN BASEOF (E) (COND ((ISPOW? E) (BASE E)) (T E)))
 (DEFUN EXPOF  (E) (COND ((ISPOW? E) (EXPON E)) (T 1)))
@@ -6379,10 +7278,12 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
   (COND ((NULL TERMS) NIL)
         ((ISCONST? (CAR TERMS)) (SYMTERMS (CDR TERMS)))
         (T (CONS (CAR TERMS) (SYMTERMS (CDR TERMS))))))
+; los exponentes se suman simbolicamente (Cap.20)
 (DEFUN ADDBASE (B EXP ALIST)
   (COND ((NULL ALIST) (LIST (CONS B EXP)))
         ((EQUAL (CAR (CAR ALIST)) B)
-         (CONS (CONS B (+ (CDR (CAR ALIST)) EXP)) (CDR ALIST)))
+         (CONS (CONS B (SIMP (MAKESUM (CDR (CAR ALIST)) EXP)))
+               (CDR ALIST)))
         (T (CONS (CAR ALIST) (ADDBASE B EXP (CDR ALIST))))))
 (DEFUN AGRUPAP (TERMS)
   (COND ((NULL TERMS) NIL)
@@ -6398,23 +7299,44 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
     (MAKEPROD (NUMPROD TERMS)
                (REBUILDP (ORDENA (AGRUPAP (SYMTERMS TERMS)))))))
 ; ===========================================================
-; Capítulo 17 — El orquestador (DERIVA y DERIVAEN)
+; CAS08 - Capitulo 17: Orquestador (DERIVA y DERIVAEN)
 ; ===========================================================
-(DEFUN DERIVA (E VBL) (SIMP (DERIV E VBL)))
-(DEFUN DERIVAEN (E VBL VAL) (EVALEXPR (SUBST (DERIVA E VBL) VBL VAL)))
+(DEFUN DERIVA (E VBL)
+  (COND ((AND (ISVAR? VBL) (EXPR? E)) (SIMP (DERIV E VBL)))
+        (T (ERRORCAS "argumentos invalidos:" E))))
+(DEFUN DERIVAEN (E VBL VAL)
+  (LET ((D (DERIVA E VBL)))
+    (COND ((FALLO? D) D)
+          (T (EVALEXPR (SUBST D VBL VAL))))))
 ; ===========================================================
-; Capítulo 18 — Orden canónico estable (EXPLESS?)
+; CAS09 - Capitulos 18 y 21: Orden canonico total (CMPEXP)
 ; ===========================================================
-(DEFUN TIPORDEN (E)
-  (COND ((ISCONST? E) 0)
-        ((ISVAR? E) 1)
-        (T 2)))
-(DEFUN EXPLESS? (E1 E2)
-  (COND ((< (TIPORDEN E1) (TIPORDEN E2)) T)
-        ((> (TIPORDEN E1) (TIPORDEN E2)) NIL)
-        ((ISCONST? E1) (< E1 E2))
-        ((ISVAR? E1) (STR< E1 E2))
-        (T NIL)))
+(DEFUN RANGO (E)
+  (COND ((ISPOW? E) 2)
+        ((ISPROD? E) 3)
+        (T 4)))
+(DEFUN CMPNUM (A B)
+  (COND ((< A B) -1) ((> A B) 1) (T 0)))
+(DEFUN CMPSTR (A B)
+  (COND ((STR< A B) -1) ((STR< B A) 1) (T 0)))
+(DEFUN CMPARGS (A B)
+  (LET ((C (CMPEXP (FACTOR1 A) (FACTOR1 B))))
+    (COND ((= C 0) (CMPEXP (FACTOR2 A) (FACTOR2 B)))
+          (T C))))
+; ambos compuestos: primero el operador, luego los argumentos
+(DEFUN CMPCOMP (A B)
+  (LET ((RA (RANGO A)) (RB (RANGO B)))
+    (COND ((< RA RB) -1)
+          ((> RA RB) 1)
+          (T (CMPARGS A B)))))
+; orden: constantes < variables < POT < * < +
+(DEFUN CMPEXP (A B)
+  (COND ((ISCONST? A) (COND ((ISCONST? B) (CMPNUM A B)) (T -1)))
+        ((ISCONST? B) 1)
+        ((ISVAR? A) (COND ((ISVAR? B) (CMPSTR A B)) (T -1)))
+        ((ISVAR? B) 1)
+        (T (CMPCOMP A B))))
+(DEFUN EXPLESS? (E1 E2) (< (CMPEXP E1 E2) 0))
 (DEFUN INSERTA (PAR LISTA)
   (COND ((NULL LISTA) (LIST PAR))
         ((EXPLESS? (CAR PAR) (CAR (CAR LISTA))) (CONS PAR LISTA))
@@ -6423,16 +7345,16 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
   (COND ((NULL LISTA) NIL)
         (T (INSERTA (CAR LISTA) (ORDENA (CDR LISTA))))))
 ; ===========================================================
-; Capítulo 19 — Impresión infija (PRINTMAT)
+; CAS10 - Capitulos 19 y 22: Impresion infija sin limite (PRINTMAT)
 ; ===========================================================
+; El texto no se acumula en una cadena (STRCAT trunca a 36
+; caracteres): cada trozo se muestra con DISPLAY al generarse.
 (DEFUN PRECOP (E)
   (COND ((ISPOW? E) 3)
         ((ISPROD? E) 2)
         ((ISSUM? E) 1)
+        ((ISCONST? E) (COND ((ENTERO? E) 4) (T 2)))
         (T 4)))
-(DEFUN ENVOLVER (E S MINIMA)
-  (COND ((< (PRECOP E) MINIMA) (STRCAT "(" (STRCAT S ")")))
-        (T S)))
 (DEFUN NEGTERM? (E)
   (COND ((ISCONST? E) (< E 0))
         ((ISPROD? E)
@@ -6449,31 +7371,281 @@ La mayoría pueden definirse en LISP puro (véase el Apéndice A.6).
                 (MAKEPROD (FACTOR1 E) (- (FACTOR2 E))))
                (T E)))
         (T E)))
-(DEFUN INFBASE (B) (INFIJO B 4))
-(DEFUN INFPROD (E)
-  (COND ((ISCONST? (FACTOR1 E))
-         (COND ((= (FACTOR1 E) -1) (STRCAT "-" (INFIJO (FACTOR2 E) 2)))
-               (T (STRCAT (FACTOR1 E) (INFIJO (FACTOR2 E) 2)))))
-        ((ISCONST? (FACTOR2 E))
-         (COND ((= (FACTOR2 E) -1) (STRCAT "-" (INFIJO (FACTOR1 E) 2)))
-               (T (STRCAT (FACTOR2 E) (INFIJO (FACTOR1 E) 2)))))
-        (T (STRCAT (INFIJO (FACTOR1 E) 2)
-                     (STRCAT "*" (INFIJO (FACTOR2 E) 2))))))
-(DEFUN INFSUMA (E)
-  (COND ((NEGTERM? (AUGEND E))
-         (STRCAT (INFIJO (ADDEND E) 1)
-                  (STRCAT " - " (INFIJO (NEGAR (AUGEND E)) 1))))
-        (T (STRCAT (INFIJO (ADDEND E) 1)
-                     (STRCAT " + " (INFIJO (AUGEND E) 1))))))
-(DEFUN INFIJO (E MINIMA)
-  (COND ((ISCONST? E) (STRCAT E ""))
-        ((ISVAR? E) (STRCAT E ""))
+(DEFUN ENVUELVE? (E MINIMA)
+  (OR (< (PRECOP E) MINIMA)
+      (AND (ISCONST? E) (< E 0) (>= MINIMA 4))
+      (AND (ISPROD? E) (NEGTERM? E) (>= MINIMA 2))))
+(DEFUN IMPR (E MINIMA)
+  (COND ((ENVUELVE? E MINIMA)
+         (PROGN (DISPLAY "(") (IMPRCUERPO E) (DISPLAY ")")))
+        (T (IMPRCUERPO E))))
+(DEFUN IMPRCUERPO (E)
+  (COND ((ISPOW? E)
+         (PROGN (IMPR (BASE E) 4) (DISPLAY "^") (IMPR (EXPON E) 3)))
+        ((ISPROD? E) (IMPRPROD E))
+        ((ISSUM? E) (IMPRTERMS (FLATSUM E)))
+        (T (DISPLAY E))))
+; EMPIEZANUM? : el texto de R empieza por una cifra? Entonces
+; "2" seguido de "3" se leeria 23: hay que poner un "*" entre medias.
+(DEFUN EMPIEZANUM? (R)
+  (COND ((ISCONST? R) (>= R 0))
+        ((ISPOW? R) (EMPIEZANUM? (BASE R)))
+        ((ISPROD? R) (EMPIEZANUM? (FACTOR1 R)))
+        (T NIL)))
+(DEFUN IMPRCOEF (C RESTO)
+  (PROGN (COND ((= C -1) (DISPLAY "-"))
+               ((= C 1) NIL)
+               ((ENTERO? C) (DISPLAY C))
+               (T (PROGN (DISPLAY "(") (DISPLAY C) (DISPLAY ")"))))
+         (IF (AND (NOT (= C 1)) (NOT (= C -1)) (EMPIEZANUM? RESTO))
+             (DISPLAY "*")
+             NIL)
+         (IMPR RESTO 2)))
+(DEFUN IMPRPROD (E)
+  (COND ((ISCONST? (FACTOR1 E)) (IMPRCOEF (FACTOR1 E) (FACTOR2 E)))
+        ((ISCONST? (FACTOR2 E)) (IMPRCOEF (FACTOR2 E) (FACTOR1 E)))
+        (T (PROGN (IMPR (FACTOR1 E) 2) (DISPLAY "*")
+                  (IMPR (FACTOR2 E) 2)))))
+(DEFUN IMPRTERMS (L)
+  (PROGN (IMPR (CAR L) 1) (IMPRRESTO (CDR L))))
+(DEFUN IMPRRESTO (L)
+  (COND ((NULL L) NIL)
+        ((NEGTERM? (CAR L))
+         (PROGN (DISPLAY " - ") (IMPR (NEGAR (CAR L)) 1)
+                (IMPRRESTO (CDR L))))
+        (T (PROGN (DISPLAY " + ") (IMPR (CAR L) 1)
+                  (IMPRRESTO (CDR L))))))
+(DEFUN PRINTMAT (E)
+  (COND ((EXPR? E) (PROGN (IMPR E 0) (NEWLINE)))
+        (T (ERRORCAS "expresion invalida:" E))))
+; ===========================================================
+; CAS20 - Capitulo 20: Validacion y azucar sintactico
+; ===========================================================
+; EXPR? decide si E esta bien formada: constantes, variables y
+; nodos + * POT de aridad dos cuyos hijos tambien lo estan.
+(DEFUN EXPR? (E)
+  (COND ((ISCONST? E) T)
+        ((ISVAR? E) (NOT (FALLO? E)))
+        ((OR (ISSUM? E) (ISPROD? E) (ISPOW? E))
+         (AND (EXPR? (FACTOR1 E)) (EXPR? (FACTOR2 E))))
+        (T NIL)))
+; constructores de azucar: resta y division como + * POT
+(DEFUN NEGA (A) (LIST '* -1 A))
+(DEFUN INVA (A) (LIST 'POT A -1))
+(DEFUN MAPA (F L)
+  (COND ((NULL L) NIL)
+        (T (CONS (F (CAR L)) (MAPA F (CDR L))))))
+(DEFUN PLEGAR (OP ACC RESTO)
+  (COND ((NULL RESTO) ACC)
+        (T (PLEGAR OP (LIST OP ACC (CAR RESTO)) (CDR RESTO)))))
+(DEFUN NORMLIST (L)
+  (COND ((NULL L) NIL)
+        (T (LET ((A (NORM (CAR L))) (R (NORMLIST (CDR L))))
+             (COND ((FALLO? A) 'ERRCAS)
+                   ((EQ R 'ERRCAS) 'ERRCAS)
+                   (T (CONS A R)))))))
+(DEFUN NORM (E)
+  (COND ((ISCONST? E) E)
+        ((ISVAR? E) E)
+        ((AND (LISTP E) E) (NORMOP (CAR E) (NORMLIST (CDR E))))
+        (T (ERRORCAS "no es una expresion:" E))))
+(DEFUN NORMOP (OP ARGS)
+  (COND ((EQ ARGS 'ERRCAS) 'ERRCAS)
+        ((EQ OP '+) (NSUMA ARGS))
+        ((EQ OP '*) (NPROD ARGS))
+        ((EQ OP '-) (NRESTA ARGS))
+        ((EQ OP '/) (NDIV ARGS))
+        ((EQ OP 'POT) (NPOT ARGS))
+        (T (ERRORCAS "operador desconocido:" OP))))
+(DEFUN NSUMA (A)
+  (COND ((NULL A) 0) (T (PLEGAR '+ (CAR A) (CDR A)))))
+(DEFUN NPROD (A)
+  (COND ((NULL A) 1) (T (PLEGAR '* (CAR A) (CDR A)))))
+(DEFUN NRESTA (A)
+  (COND ((NULL A) (ERRORCAS "faltan argumentos:" '-))
+        ((NULL (CDR A)) (NEGA (CAR A)))
+        (T (PLEGAR '+ (CAR A) (MAPA NEGA (CDR A))))))
+(DEFUN NDIV (A)
+  (COND ((NULL A) (ERRORCAS "faltan argumentos:" '/))
+        ((NULL (CDR A)) (INVA (CAR A)))
+        (T (PLEGAR '* (CAR A) (MAPA INVA (CDR A))))))
+(DEFUN NPOT (A)
+  (COND ((AND A (CDR A) (NULL (CDR (CDR A))))
+         (LIST 'POT (CAR A) (CAR (CDR A))))
+        (T (ERRORCAS "aridad de POT:" A))))
+; ===========================================================
+; CAS21 - Capitulo 21: Polinomios, EXPAND e IGUAL?
+; ===========================================================
+; Un monomio es una lista ordenada de pares (FACTOR . EXPONENTE),
+; el mismo formato que usa AGRUPAP. Un termino es (COEF . MONOMIO).
+; Un polinomio es una lista de terminos ordenada por monomio, sin
+; coeficientes cero ni monomios repetidos. NIL es el polinomio 0.
+; compara factores: atomos directamente, el resto con CMPEXP
+(DEFUN FCMP (A B)
+  (COND ((AND (SYMBOLP A) (SYMBOLP B)) (CMPSTR A B))
+        (T (CMPEXP A B))))
+(DEFUN MONCMP3 (CF P1 P2 M1 M2)
+  (COND ((NOT (= CF 0)) CF)
+        ((< (CDR P1) (CDR P2)) -1)
+        ((> (CDR P1) (CDR P2)) 1)
+        (T (MONCMP (CDR M1) (CDR M2)))))
+(DEFUN MONCMP2 (P1 P2 M1 M2)
+  (MONCMP3 (FCMP (CAR P1) (CAR P2)) P1 P2 M1 M2))
+(DEFUN MONCMP (M1 M2)
+  (COND ((NULL M1) (COND ((NULL M2) 0) (T -1)))
+        ((NULL M2) 1)
+        (T (MONCMP2 (CAR M1) (CAR M2) M1 M2))))
+(DEFUN MONSUMA (F E RESTO)
+  (COND ((= E 0) RESTO) (T (CONS (CONS F E) RESTO))))
+(DEFUN MONMUL2 (P1 P2 C M1 M2)
+  (COND ((< C 0) (CONS P1 (MONMUL (CDR M1) M2)))
+        ((> C 0) (CONS P2 (MONMUL M1 (CDR M2))))
+        (T (MONSUMA (CAR P1) (+ (CDR P1) (CDR P2))
+                    (MONMUL (CDR M1) (CDR M2))))))
+(DEFUN MONMUL (M1 M2)
+  (COND ((NULL M1) M2)
+        ((NULL M2) M1)
+        (T (MONMUL2 (CAR M1) (CAR M2)
+                    (FCMP (CAR (CAR M1)) (CAR (CAR M2))) M1 M2))))
+(DEFUN TSUMA (C M RESTO)
+  (COND ((= C 0) RESTO) (T (CONS (CONS C M) RESTO))))
+(DEFUN PINS2 (T1 T2 C P)
+  (COND ((< C 0) (CONS T1 P))
+        ((> C 0) (CONS T2 (PINS T1 (CDR P))))
+        (T (TSUMA (+ (CAR T1) (CAR T2)) (CDR T1) (CDR P)))))
+(DEFUN PINS (T1 P)
+  (COND ((NULL P) (LIST T1))
+        (T (PINS2 T1 (CAR P) (MONCMP (CDR T1) (CDR (CAR P))) P))))
+(DEFUN PADD2 (T1 T2 C P Q)
+  (COND ((< C 0) (CONS T1 (PADD (CDR P) Q)))
+        ((> C 0) (CONS T2 (PADD P (CDR Q))))
+        (T (TSUMA (+ (CAR T1) (CAR T2)) (CDR T1)
+                  (PADD (CDR P) (CDR Q))))))
+(DEFUN PADD (P Q)
+  (COND ((NULL P) Q)
+        ((NULL Q) P)
+        (T (PADD2 (CAR P) (CAR Q)
+                  (MONCMP (CDR (CAR P)) (CDR (CAR Q))) P Q))))
+(DEFUN TMUL (T1 T2)
+  (CONS (* (CAR T1) (CAR T2)) (MONMUL (CDR T1) (CDR T2))))
+(DEFUN PMUL1 (T1 Q)
+  (COND ((NULL Q) NIL)
+        (T (PINS (TMUL T1 (CAR Q)) (PMUL1 T1 (CDR Q))))))
+(DEFUN PMUL (P Q)
+  (COND ((NULL P) NIL)
+        (T (PADD (PMUL (CDR P) Q) (PMUL1 (CAR P) Q)))))
+(DEFUN PPOTN (P N)
+  (COND ((= N 0) (LIST (CONS 1 NIL)))
+        ((= N 1) P)
+        (T (PMUL P (PPOTN P (- N 1))))))
+; ** de arbol a polinomio y vuelta **
+(DEFUN MONPOW (M N)
+  (COND ((NULL M) NIL)
+        (T (CONS (CONS (CAR (CAR M)) (* (CDR (CAR M)) N))
+                 (MONPOW (CDR M) N)))))
+(DEFUN FROMPOLY (P) (REBUILD (ORDENA (MONALIST P))))
+(DEFUN MONALIST (P)
+  (COND ((NULL P) NIL)
+        (T (CONS (CONS (REBUILDP (CDR (CAR P))) (CAR (CAR P)))
+                 (MONALIST (CDR P))))))
+(DEFUN TATOMO (A) (LIST (CONS 1 (LIST (CONS A 1)))))
+(DEFUN TPOTNEG (PB N)
+  (COND ((NULL PB) (ERRORCAS "division por cero:" 0))
+        ((NULL (CDR PB))
+         (LIST (CONS (POTENCIA (CAR (CAR PB)) N)
+                     (MONPOW (CDR (CAR PB)) N))))
+        (T (LIST (CONS 1 (LIST (CONS (FROMPOLY PB) N)))))))
+(DEFUN TPOTENT (PB N)
+  (COND ((>= N 0) (PPOTN PB N))
+        (T (TPOTNEG PB N))))
+(DEFUN TPOT (PB EN)
+  (COND ((AND (ISCONST? EN) (ENTERO? EN)) (TPOTENT PB EN))
+        (T (TATOMO (MAKEPOW (FROMPOLY PB) EN)))))
+(DEFUN EXPONEXP (X)
+  (COND ((ISCONST? X) X)
+        (T (FROMPOLY (TOPOLY X)))))
+(DEFUN TOPOLY (E)
+  (COND ((ISCONST? E) (COND ((= E 0) NIL) (T (LIST (CONS E NIL)))))
+        ((ISVAR? E) (LIST (CONS 1 (LIST (CONS E 1)))))
+        ((ISSUM? E) (PADD (TOPOLY (ADDEND E)) (TOPOLY (AUGEND E))))
+        ((ISPROD? E) (PMUL (TOPOLY (FACTOR1 E)) (TOPOLY (FACTOR2 E))))
         ((ISPOW? E)
-         (ENVOLVER E
-                    (STRCAT (INFBASE (BASE E))
-                             (STRCAT "^" (INFIJO (EXPON E) 3)))
-                    MINIMA))
-        ((ISPROD? E) (ENVOLVER E (INFPROD E) MINIMA))
-        ((ISSUM? E) (ENVOLVER E (INFSUMA E) MINIMA))))
-(DEFUN PRINTMAT (E) (PROGN (DISPLAY (INFIJO E 0)) (NEWLINE)))
+         (TPOT (TOPOLY (BASE E)) (EXPONEXP (EXPON E))))
+        (T (ERRORCAS "forma desconocida:" E))))
+(DEFUN EXPAND (E)
+  (COND ((EXPR? E) (FROMPOLY (TOPOLY E)))
+        (T (ERRORCAS "expresion invalida:" E))))
+(DEFUN IGUAL? (A B)
+  (COND ((AND (EXPR? A) (EXPR? B)) (EQUAL (TOPOLY A) (TOPOLY B)))
+        (T (ERRORCAS "expresion invalida:" (LIST A B)))))
+; ===========================================================
+; CAS22 - Capitulo 22: Entrada infija (ANALIZA)
+; ===========================================================
+; Cada funcion devuelve (arbol . resto) o NIL si hay error.
+(DEFUN OPERADOR? (S)
+  (OR (EQ S '+) (EQ S '-) (EQ S '*) (EQ S '/) (EQ S 'POT)))
+(DEFUN ERRPARSE (MSG X) (PROGN (ERRORCAS MSG X) NIL))
+(DEFUN PATOMO (TK)
+  (COND ((NULL TK) (ERRPARSE "expresion incompleta:" TK))
+        ((ISCONST? (CAR TK)) (CONS (CAR TK) (CDR TK)))
+        ((LISTP (CAR TK)) (PGRUPO (PSUMA (CAR TK)) (CDR TK)))
+        ((OPERADOR? (CAR TK))
+         (ERRPARSE "operador inesperado:" (CAR TK)))
+        (T (CONS (CAR TK) (CDR TK)))))
+(DEFUN PGRUPO (R RESTO)
+  (COND ((NULL R) NIL)
+        ((NULL (CDR R)) (CONS (CAR R) RESTO))
+        (T (ERRPARSE "sobran simbolos:" (CDR R)))))
+(DEFUN PPOT (TK)
+  (LET ((R (PATOMO TK)))
+    (COND ((NULL R) NIL)
+          ((AND (CDR R) (EQ (CAR (CDR R)) 'POT))
+           (PPOT2 (CAR R) (PUNARIO (CDR (CDR R)))))
+          (T R))))
+(DEFUN PPOT2 (B1 R)
+  (COND ((NULL R) NIL)
+        (T (CONS (LIST 'POT B1 (CAR R)) (CDR R)))))
+(DEFUN PUNARIO (TK)
+  (COND ((NULL TK) (ERRPARSE "expresion incompleta:" TK))
+        ((EQ (CAR TK) '-) (PNEG (PUNARIO (CDR TK))))
+        ((EQ (CAR TK) '+) (PUNARIO (CDR TK)))
+        (T (PPOT TK))))
+(DEFUN PNEG (R)
+  (COND ((NULL R) NIL)
+        (T (CONS (NEGA (CAR R)) (CDR R)))))
+(DEFUN PTERM (TK)
+  (LET ((R (PUNARIO TK)))
+    (COND ((NULL R) NIL)
+          (T (PTERM2 (CAR R) (CDR R))))))
+(DEFUN PTERM2 (ACC RESTO)
+  (COND ((NULL RESTO) (CONS ACC RESTO))
+        ((EQ (CAR RESTO) '*)
+         (PTERM3 ACC '* (PUNARIO (CDR RESTO))))
+        ((EQ (CAR RESTO) '/)
+         (PTERM3 ACC '/ (PUNARIO (CDR RESTO))))
+        (T (CONS ACC RESTO))))
+(DEFUN PTERM3 (ACC OP R)
+  (COND ((NULL R) NIL)
+        ((EQ OP '*) (PTERM2 (LIST '* ACC (CAR R)) (CDR R)))
+        (T (PTERM2 (LIST '* ACC (INVA (CAR R))) (CDR R)))))
+(DEFUN PSUMA (TK)
+  (LET ((R (PTERM TK)))
+    (COND ((NULL R) NIL)
+          (T (PSUMA2 (CAR R) (CDR R))))))
+(DEFUN PSUMA2 (ACC RESTO)
+  (COND ((NULL RESTO) (CONS ACC RESTO))
+        ((EQ (CAR RESTO) '+)
+         (PSUMA3 ACC '+ (PTERM (CDR RESTO))))
+        ((EQ (CAR RESTO) '-)
+         (PSUMA3 ACC '- (PTERM (CDR RESTO))))
+        (T (CONS ACC RESTO))))
+(DEFUN PSUMA3 (ACC OP R)
+  (COND ((NULL R) NIL)
+        ((EQ OP '+) (PSUMA2 (LIST '+ ACC (CAR R)) (CDR R)))
+        (T (PSUMA2 (LIST '+ ACC (NEGA (CAR R))) (CDR R)))))
+(DEFUN ANALIZA (L)
+  (LET ((R (PSUMA (COND ((LISTP L) L) (T (LIST L))))))
+    (COND ((NULL R) 'ERRCAS)
+          ((NULL (CDR R)) (CAR R))
+          (T (ERRORCAS "sobran simbolos:" (CDR R))))))
 ```

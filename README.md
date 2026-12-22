@@ -6,7 +6,7 @@
 
 > ¿Qué necesitamos para poder decirle a nuestro ordenador que `(x + 1)² − (x² + 2x)` → `1`, o que `d/dx(3x²)` → `6x`, sin que sepa cuál es el valor numérico de `x`?
 
-Un sistema de álgebra computacional (CAS) simbólico, escrito enteramente en [MyLISP](https://github.com/dfernande132/MyLISP), corriendo sobre un **Sinclair QL real de 1984** (y compatible con el port de ZX Spectrum Next). Deriva, sustituye, simplifica y reordena expresiones algebraicas —con variables simbólicas, no solo números— construido paso a paso, capítulo a capítulo, en un manual completo que enseña LISP desde cero y termina construyendo, con tus propias manos, el mismo tipo de motor simbólico que hay debajo de Mathematica, Maple o SymPy.
+Un sistema de álgebra computacional (CAS) simbólico, escrito enteramente en [MyLISP](https://github.com/dfernande132/MyLISP), corriendo sobre un **Sinclair QL real de 1984** (y compatible con el port de ZX Spectrum Next, Mega 65 y Commodore 64 Ultimate). Deriva, sustituye, simplifica y reordena expresiones algebraicas —con variables simbólicas, no solo números— construido paso a paso, capítulo a capítulo, en un manual completo que enseña LISP desde cero y termina construyendo, con tus propias manos, el mismo tipo de motor simbólico que hay debajo de Mathematica, Maple o SymPy.
 
 ```lisp
 (DEFINE E (MAKEPROD 3 (MAKEPOW 'X 2)))     ; 3x²
@@ -26,7 +26,7 @@ Todo el mundo que ha usado Mathematica, Wolfram Alpha o SymPy se ha preguntado a
 
 - **Aprendes LISP de verdad, no con ejemplos de juguete.** La Parte I del libro (9 capítulos) enseña S-expressions, homoiconicidad, closures, recursión, listas y `LAMBDA` — pero cada concepto se explica *para que sirva luego* en la Parte II, no como ejercicio aislado.
 - **Construyes un CAS real, capítulo a capítulo, viendo por qué cada pieza hace falta.** No se presenta el simplificador terminado: primero ves la derivada "sucia" y redundante que produce una implementación ingenua (`(+ (* 1 X) (* X 1))` en vez de `2x`), y solo entonces se construye, con motivo, la pieza que la arregla.
-- **Todo corre en hardware de 1984.** Sinclair QL, CPU de 7,5 MHz, microdrives, un heap de 24.000 celdas. Cada límite real de esa plataforma —truncado de símbolos a 8 caracteres, buffers de 80 y 500 caracteres, cuándo se dispara el recolector de basura— aparece documentado en el momento exacto en que se descubre, no escondido bajo la alfombra.
+- **Todo corre en hardware de 1984.** Sinclair QL (y ya hay ports para Spectrum Next, Mega 65 y Commodore 64 Ultimate), CPU de 7,5 MHz, microdrives, un heap de 24.000 celdas. Cada límite real de esa plataforma —truncado de símbolos a 8 caracteres, buffers de 80 y 500 caracteres, cuándo se dispara el recolector de basura— aparece documentado en el momento exacto en que se descubre, no escondido bajo la alfombra.
 - **Nada de magia.** El árbol de sintaxis abstracta de una expresión algebraica es, literalmente, una lista de Lisp sin evaluar. `x + 3` es `(+ X 3)`. Eso es todo el "truco": derivar y simplificar es recorrer esa lista con las mismas herramientas —`COND`, recursión, `CAR`/`CDR`— que aprendiste en el capítulo 1.
 - **Honestidad sobre lo que no hace.** El manual cierra explicando, con la misma claridad que el resto, qué se queda fuera (integración, resolución de ecuaciones, funciones trascendentes) y por qué — para que entiendas la diferencia real entre este CAS didáctico y uno de producción, no solo que "es más simple".
 
@@ -39,8 +39,8 @@ El corazón de este repositorio no es el código — es el libro que lo explica.
 | | |
 |---|---|
 | **Parte I — Aprender LISP con MyLISP** | 9 capítulos: qué es MYLISP, el modelo de datos de Lisp, aritmética exacta, listas, control de flujo, funciones y clausuras, cadenas y ficheros, y una galería de programas completos (Fibonacci, quicksort, la criba de Eratóstenes, Newton-Raphson...) |
-| **Parte II — Construyendo un CAS** | 10 capítulos + resumen: representación de expresiones, sustitución, derivación cruda, constructores inteligentes, términos semejantes, simplificación de árbol completo, orden canónico, y una impresora en notación matemática legible |
-| **Apéndices** | Referencia rápida del lenguaje, arquitectura y límites de la plataforma, mensajes de error, y una referencia función-por-función de las 59 funciones de `CAS.LSP` |
+| **Parte II — Construyendo un CAS** | 14 capítulos + resumen: representación de expresiones, sustitución, derivación cruda, constructores inteligentes, términos semejantes, simplificación de árbol completo, orden canónico, una impresora en notación matemática legible y, en la segunda vuelta (capítulos 20-23), robustez, `EXPAND`/`IGUAL?`, entrada infija y pruebas |
+| **Apéndices** | Referencia rápida del lenguaje, arquitectura y límites de la plataforma, mensajes de error, y una referencia función-por-función de las funciones de `CAS.LSP` (59 originales y 80 nuevas, con los cambios de la segunda versión) |
 
 📖 **[Leer el libro en castellano](./book/Diseno_y_Estructura_de_un_CAS.md)**
 📖 **[Read the book in English](./book/Design_and_Structure_of_a_CAS.md)**
@@ -54,13 +54,17 @@ No hace falta saber LISP para empezar. Sí hace falta curiosidad por ver, de ver
 | `book/Diseno_y_Estructura_de_un_CAS.md` | El manual completo, en castellano |
 | `book/Design_and_Structure_of_a_CAS.md` | El manual completo, en inglés |
 | `CAS.LSP` | El CAS completo, en un único fichero acumulativo: cada sección construye sobre la anterior, en el mismo orden en que se explica en el libro |
-| `PCAS.LSP` | Ejemplos y pruebas: reproduce, capítulo a capítulo, cada resultado que aparece en el libro — para ir cargándolo a medida que avanzas en la lectura |
+| `PCAS.LSP` | Ejemplos y pruebas: reproduce, capítulo a capítulo, cada resultado que aparece en el libro (capítulos 10-19) — para ir cargándolo a medida que avanzas en la lectura |
+| `CASREG.LSP` | Regresión del CAS: 42 comprobaciones fijas con veredicto `CASREG-OK` (capítulos 20-23). Se carga después de `CAS.LSP` |
+| `CASAUTO.LSP` | Autotest con expresiones aleatorias (`RANDOM`/`SEED`): comprueba que `SIMP` y `EXPAND` no cambian el valor. Requiere MyLISP 1.5 |
+| `CASIN.LSP` | Entrada infija interactiva con `READ`: `(CAS)` lee una orden (`S`, `E`, `D`, `A`). Requiere MyLISP 1.5 |
+| *Release v1.0* | La versión 1.0 original (CAS, libro y README) está en [Releases → v1.0](https://github.com/dfernande132/MyLISP-CAS/releases/tag/v1.0) |
 
 ## Requisitos
 
-- El intérprete **MyLISP** (v1.0 o posterior) para QL: [github.com/dfernande132/MyLISP](https://github.com/dfernande132/MyLISP)
-- El intérprete **MyLISP** (v1.0 o posterior) para ZX Spectrum Next: [github.com/dfernande132/MyLISP_NEXT](https://github.com/dfernande132/MyLISP_NEXT)
-- Nada más. El CAS es un único fichero fuente en LISP puro, sin dependencias.
+- El intérprete **MyLISP** (v1.0 o posterior) : [github.com/dfernande132/MyLISP](https://github.com/dfernande132/MyLISP)
+- Nada más. El CAS es un único fichero fuente en LISP puro, sin dependencias. **CAS 2.0 está verificado en MyLISP 1.5**. `CAS.LSP`, `PCAS.LSP` y `CASREG.LSP` deberían funcionar desde la 1.1; `CASIN.LSP` y `CASAUTO.LSP` necesitan la 1.5, porque usan `READ`, `RANDOM` y `SEED`, y en una versión anterior fallarán siempre (no es un fallo, es una limitación). Si usas un MyLISP inferior a 1.5 y `CAS.LSP`, `PCAS.LSP` o `CASREG.LSP` te dan algún error, avísame para corregirlo.
+- **Memoria:** la versión nueva usa 237 de los 512 símbolos disponibles y 36 cadenas 
 
 ## Cómo usarlo
 
@@ -85,6 +89,10 @@ O, si prefieres ir siguiendo el libro con tus propias manos: carga solo `CAS.LSP
 8. **El orquestador** — `DERIVA` y `DERIVAEN`: la derivada ya simplificada, con o sin evaluación numérica final — composición de funciones pequeñas, sin mega-funciones con banderas
 9. **Orden canónico estable** — `EXPLESS?`: orden alfabético real entre símbolos, para que el resultado no dependa del orden en que escribiste la expresión
 10. **Impresión infija** — `PRINTMAT`: muestra las expresiones en notación matemática normal (`2x + y`, no `(+ (* 2 X) Y)`), con la puntuación mínima de paréntesis según la precedencia
+11. **Robustez** — aridad estricta, el centinela `ERRCAS`, exponentes enteros negativos y simbólicos, `ENTERO?` escrito en LISP puro, sin añadir primitivas
+12. **Orden total, `EXPAND` e `IGUAL?`** — `CMPEXP` y una representación polinómica (listas ordenadas que se mezclan como en *merge sort*)
+13. **Entrada infija** — `ANALIZA`: un analizador de descenso recursivo en LISP, con precedencia y errores; `PRINTMAT` sin el límite de 36 caracteres
+14. **Pruebas** — regresión fija, autotest aleatorio y el hallazgo de que el recolector de basura solo corre entre líneas al 80 % del heap
 
 Y todo eso, apoyado en 9 capítulos previos de Parte I que te llevan de cero a manejar closures y recursión con soltura — sin que en ningún momento el libro asuma que ya sabías LISP.
 
@@ -109,7 +117,7 @@ Puedes leer, copiar, imprimir y compartir libremente el libro y el código de es
 
 > What does it take to tell a computer that `(x + 1)² − (x² + 2x)` → `1`, or that `d/dx(3x²)` → `6x`, without it ever knowing the numeric value of `x`?
 
-A symbolic Computer Algebra System (CAS), written entirely in [MyLISP](https://github.com/dfernande132/MyLISP), running on **real 1984 Sinclair QL hardware** (and compatible with the ZX Spectrum Next port). It differentiates, substitutes, simplifies, and reorders algebraic expressions — with symbolic variables, not just numbers — built step by step, chapter by chapter, in a complete manual that teaches LISP from scratch and ends up building, with your own hands, the same kind of symbolic engine that powers Mathematica, Maple, or SymPy underneath.
+A symbolic Computer Algebra System (CAS), written entirely in [MyLISP](https://github.com/dfernande132/MyLISP), running on **real 1984 Sinclair QL hardware** (and compatible with the ZX Spectrum Next, Mega 65 and Commodore 64 Ultimate ports). It differentiates, substitutes, simplifies, and reorders algebraic expressions — with symbolic variables, not just numbers — built step by step, chapter by chapter, in a complete manual that teaches LISP from scratch and ends up building, with your own hands, the same kind of symbolic engine that powers Mathematica, Maple, or SymPy underneath.
 
 ```lisp
 (DEFINE E (MAKEPROD 3 (MAKEPOW 'X 2)))     ; 3x^2
@@ -129,7 +137,7 @@ Everyone who's used Mathematica, Wolfram Alpha, or SymPy has, at some point, won
 
 - **You learn real LISP, not toy examples.** Part I of the book (9 chapters) teaches S-expressions, homoiconicity, closures, recursion, lists, and `LAMBDA` — but every concept is explained *so it can be used later*, in Part II, not as an isolated exercise.
 - **You build a real CAS, chapter by chapter, seeing why each piece is needed.** The simplifier isn't presented finished: you first see the "dirty," redundant derivative a naive implementation produces (`(+ (* 1 X) (* X 1))` instead of `2x`), and only then, with a clear reason, do you build the piece that fixes it.
-- **Everything runs on 1984 hardware.** Sinclair QL, a 7.5 MHz CPU, microdrives, a 24,000-cell heap. Every real limit of that platform — symbols truncated to 8 characters, 80- and 500-character buffers, when the garbage collector fires — is documented at the exact moment it's discovered, never swept under the rug.
+- **Everything runs on 1984 hardware.** Sinclair QL (and there are already ports for the Spectrum Next, Mega 65 and Commodore 64 Ultimate), a 7.5 MHz CPU, microdrives, a 24,000-cell heap. Every real limit of that platform — symbols truncated to 8 characters, 80- and 500-character buffers, when the garbage collector fires — is documented at the exact moment it's discovered, never swept under the rug.
 - **No magic.** The abstract syntax tree of an algebraic expression is, literally, an unevaluated Lisp list. `x + 3` is `(+ X 3)`. That's the whole "trick": differentiating and simplifying means walking that list with the same tools — `COND`, recursion, `CAR`/`CDR` — you learned back in chapter 1.
 - **Honest about what it doesn't do.** The manual closes by explaining, with the same clarity as the rest, what's left out (integration, equation solving, transcendental functions) and why — so you understand the real difference between this didactic CAS and a production one, not just that "it's simpler."
 
@@ -157,13 +165,17 @@ You don't need to know LISP to start. You do need the curiosity to see, for real
 | `book/Diseno_y_Estructura_de_un_CAS.md` | The complete manual, in Spanish |
 | `book/Design_and_Structure_of_a_CAS.md` | The complete manual, in English |
 | `CAS.LSP` | The complete CAS, in one cumulative source file: each section builds on the previous one, in the same order it's explained in the book |
-| `PCAS.LSP` | Examples and tests: reproduces, chapter by chapter, every result that appears in the book — so you can load it as you go along |
+| `PCAS.LSP` | Examples and tests: reproduces, chapter by chapter, every result that appears in the book (chapters 10-19) — so you can load it as you go along |
+| `CASREG.LSP` | CAS regression suite: 42 fixed checks, verdict `CASREG-OK` (chapters 20-23). Load it after `CAS.LSP` |
+| `CASAUTO.LSP` | Random self-test (`RANDOM`/`SEED`): checks that `SIMP` and `EXPAND` preserve the value. Needs MyLISP 1.5 |
+| `CASIN.LSP` | Interactive infix input using `READ`: `(CAS)` reads one command (`S`, `E`, `D`, `A`). Needs MyLISP 1.5 |
+| *Release v1.0* | The original 1.0 version (CAS, book and README) is in [Releases → v1.0](https://github.com/dfernande132/MyLISP-CAS/releases/tag/v1.0) |
 
 ## Requirements
 
-- The **MyLISP** interpreter (v1.0 or later) for QL: [github.com/dfernande132/MyLISP](https://github.com/dfernande132/MyLISP)
-- The **MyLISP** interpreter (v1.0 or later) for ZX Spectrum Next: [github.com/dfernande132/MyLISP_NEXT](https://github.com/dfernande132/MyLISP_NEXT)
-- Nothing else. The CAS is a single pure-LISP source file, with no dependencies.
+- The **MyLISP** interpreter (v1.0 or later): [github.com/dfernande132/MyLISP](https://github.com/dfernande132/MyLISP)
+- Nothing else. The CAS is a single pure-LISP source file, with no dependencies. **CAS 2.0 is verified on MyLISP 1.5**. `CAS.LSP`, `PCAS.LSP` and `CASREG.LSP` should work from 1.1 on; `CASIN.LSP` and `CASAUTO.LSP` need 1.5, because they use `READ`, `RANDOM` and `SEED`, and will always fail on an older version (that is a limitation, not a bug). If you use a MyLISP older than 1.5 and `CAS.LSP`, `PCAS.LSP` or `CASREG.LSP` give you an error, let me know so I can fix it.
+- **Memory:** the new version uses 237 of the 512 available symbols and 36 strings
 
 ## Usage
 
